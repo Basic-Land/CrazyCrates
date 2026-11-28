@@ -157,7 +157,7 @@ public class MapMenu {
         Element button = hit(Element.Kind.BUTTON, x, y);
         if (button == hovered) return;
         hovered = button;
-        redraw(player);
+        redraw(player, true);
     }
 
     /**
@@ -166,7 +166,7 @@ public class MapMenu {
     public void clearHover() {
         if (hovered == null) return;
         hovered = null;
-        redraw();
+        redraw(null, false);
     }
 
     // ------------------------------------------------------------------ element access
@@ -238,22 +238,24 @@ public class MapMenu {
     /**
      * Repaints the backing image and sends it to the canvas.
      */
-    public void redraw() {
-        redraw(null);
-    }
+    public void redraw() { redraw(null); }
 
-    public void redraw(Player player) {
+    public void redraw(Player player) { redraw(player, true); }
+
+    private void redraw(Player player, boolean refreshContent) {
         if (updating) return;
         try {
-            long nanos = System.nanoTime();
-            long d, d1, d2;
-            content.redraw(this, player);
-            d = System.nanoTime() - nanos;
-            renderer.render(elements, hovered, controller);
-            d1 = System.nanoTime() - nanos - d;
-            canvas.draw(image, 0, 0);
-            d2 = System.nanoTime() - nanos - d - d1;
-            System.out.println("Redraw took " + (d / 1_000.0) + " us, render took " + (d1 / 1_000.0) + " us, canvas draw took " + (d2 / 1_000.0) + " us, thread name: " + Thread.currentThread().getName());
+            if (refreshContent) content.redraw(this, player);
+
+            List<Rectangle> dirty = renderer.render(elements, hovered, controller);
+            if (dirty.isEmpty()) return;
+
+            Rectangle first = dirty.getFirst();
+            if (dirty.size() == 1 && first.width == image.getWidth() && first.height == image.getHeight()) {
+                canvas.draw(image, 0, 0);
+            } else {
+                canvas.draw(image, 0, 0, dirty);
+            }
         } catch (Exception e) {
             log("Draw error: " + e);
         }

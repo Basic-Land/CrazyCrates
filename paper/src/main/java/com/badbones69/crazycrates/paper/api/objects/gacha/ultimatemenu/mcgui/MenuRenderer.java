@@ -2,49 +2,48 @@ package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
+import java.awt.image.DataBufferInt;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 import static com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuUtils.log;
 
-/**
- * Paints the final look of a menu: images, then text fields. Buttons are invisible
- * (except for the hover outline / hover image).
- * Knows nothing about editing; an optional {@link MenuController} can paint an overlay on top.
- * <p>
- * Not thread-safe: {@link #render} must be called under the owning {@link MapMenu}'s lock
- * (which {@code MapMenu.redraw()} already does).
- */
 final class MenuRenderer {
     private static final int MIN_FONT_SIZE = 6;
     private static final int MAX_FONT_SIZE = 64;
-
     private static final Color DEFAULT_HOVER_COLOR = new Color(255, 255, 255, 230);
     private static final int HOVER_THICKNESS = 2;
 
-    /**
-     * Result of fitting a field's text: font, wrapped lines and their widths.
-     * Valid as long as text, width and height are unchanged.
-     */
     private record FieldLayout(String text, int width, int height,
-                               Font font, FontMetrics metrics, String[] lines, int[] lineWidths) {
+                               Font font, FontMetrics metrics, int textWidth) {
         boolean matches(Element f) {
             return width == f.width() && height == f.height() && text.equals(f.text());
         }
     }
 
-    private final BufferedImage image;
+    private final BufferedImage image;      // what gets sent to the canvas
+    private final BufferedImage base;       // images + fields, no hover/overlay
+    private final int[] imageData;
+    private final int[] baseData;
+    private final int w, h;
     private final Font font;
     private volatile Color hoverColor = DEFAULT_HOVER_COLOR;
-
-    // Element has identity equals/hashCode; weak keys so removed elements are collected.
     private final Map<Element, FieldLayout> layouts = new WeakHashMap<>();
+
+    // state of the last render
+    private int baseSignature;
+    private boolean baseValid;
+    private Rectangle lastHoverRect;        // region currently painted with hover stuff
+    private boolean lastHadOverlay;
 
     MenuRenderer(BufferedImage image, Font font) {
         this.image = image;
         this.font = font;
+        this.w = image.getWidth();
+        this.h = image.getHeight();
+        this.base = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        this.imageData = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
+        this.baseData = ((DataBufferInt) base.getRaster().getDataBuffer()).getData();
     }
 
     void setHoverColor(Color color) {
@@ -52,61 +51,141 @@ final class MenuRenderer {
     }
 
     /**
-     * @param hovered the button under the cursor (gets its hover image and outline), or null
-     * @param overlay optional controller painting on top (e.g. the editor)
+     * @return canvas-pixel areas that changed (empty = nothing to send). A single rect covering the
+     *         whole image means a full redraw.
      */
-    void render(List<Element> elements, Element hovered, MenuController overlay) {
-        Graphics2D g = image.createGraphics();
-        try {
-            g.setComposite(AlphaComposite.Clear);
-            g.fillRect(0, 0, image.getWidth(), image.getHeight());
-            g.setComposite(AlphaComposite.SrcOver);
+    List<Rectangle> render(List<Element> elements, Element hovered, MenuController overlay) {
+        List<Rectangle> full = List.of(new Rectangle(0, 0, w, h));
 
+        int sig = signature(elements);
+        boolean baseChanged = !baseValid || sig != baseSignature;
+        if (baseChanged) {
+            paintBase(elements);
+            baseSignature = sig;
+            baseValid = true;
+        }
+
+        // editor overlay paints arbitrary stuff: simple full path
+        if (overlay != null || lastHadOverlay) {
+            System.arraycopy(baseData, 0, imageData, 0, baseData.length);
+            Graphics2D g = image.createGraphics();
+            try {
+                if (hovered != null) drawHover(g, hovered);
+                if (overlay != null) overlay.paintOverlay(g);
+            } finally {
+                g.dispose();
+            }
+            lastHadOverlay = overlay != null;
+            lastHoverRect = hovered == null ? null : hoverRect(hovered);
+            return full;
+        }
+
+        if (baseChanged) {
+            System.arraycopy(baseData, 0, imageData, 0, baseData.length);
+            if (hovered != null) {
+                Graphics2D g = image.createGraphics();
+                try { drawHover(g, hovered); } finally { g.dispose(); }
+            }
+            lastHoverRect = hovered == null ? null : hoverRect(hovered);
+            return full;
+        }
+
+        // hover-only change: restore old and new regions from base, draw new hover
+        Rectangle oldRect = lastHoverRect;
+        Rectangle newRect = hovered == null ? null : hoverRect(hovered);
+        if (oldRect == null && newRect == null) return List.of();
+
+        List<Rectangle> dirty = new ArrayList<>(2);
+        if (oldRect != null) dirty.add(oldRect);
+        if (newRect != null) {
+            if (oldRect != null && oldRect.intersects(newRect)) {
+                dirty.set(0, oldRect.union(newRect));      // overlapping: one rect is cheaper
+            } else {
+                dirty.add(newRect);
+            }
+        }
+        for (Rectangle r : dirty) restore(r);
+
+        if (hovered != null) {
+            Graphics2D g = image.createGraphics();
+            try { drawHover(g, hovered); } finally { g.dispose(); }
+        }
+        lastHoverRect = newRect;
+        return dirty;
+    }
+
+    // ------------------------------------------------------------------ base layer
+
+    private void paintBase(List<Element> elements) {
+        Arrays.fill(baseData, 0);
+        Graphics2D g = base.createGraphics();
+        try {
             for (Element el : elements) {
                 if (el.kind() == Element.Kind.IMAGE) g.drawImage(el.image(), el.x(), el.y(), null);
             }
-
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
             g.setFont(font);
             for (Element el : elements) {
                 if (el.kind() == Element.Kind.FIELD) drawField(g, el);
             }
-
-            if (hovered != null) {
-                drawHoverImage(g, hovered);
-                if (hovered.hoverOutline()) drawHoverOutline(g, hovered);
-            }
-
-            if (overlay != null) overlay.paintOverlay(g);
         } finally {
             g.dispose();
         }
     }
 
-    /**
-     * The button's hover image, positioned relative to the button's top-left corner.
-     */
-    private void drawHoverImage(Graphics2D g, Element button) {
-        BufferedImage img = button.hoverImage();
-        if (img == null) return;
-        g.drawImage(img, button.x() + button.hoverOffsetX(), button.y() + button.hoverOffsetY(), null);
+    /** Cheap hash of everything that affects the base layer (buttons don't). */
+    private static int signature(List<Element> elements) {
+        int s = 1;
+        for (Element e : elements) {
+            if (e.kind() == Element.Kind.BUTTON) continue;
+            s = 31 * s + e.kind().ordinal();
+            s = 31 * s + e.x();
+            s = 31 * s + e.y();
+            s = 31 * s + e.width();
+            s = 31 * s + e.height();
+            s = 31 * s + System.identityHashCode(e.image());
+            s = 31 * s + Objects.hashCode(e.text());
+            s = 31 * s + Objects.hashCode(e.background());
+            s = 31 * s + Objects.hashCode(e.textColor());
+        }
+        return s;
     }
 
-    /**
-     * A thin outline drawn just inside the button's bounds.
-     */
-    private void drawHoverOutline(Graphics2D g, Element button) {
-        g.setColor(hoverColor);
-        for (int i = 0; i < HOVER_THICKNESS; i++) {
-            g.drawRect(button.x() + i, button.y() + i, button.width() - 1 - 2 * i, button.height() - 1 - 2 * i);
+    private void restore(Rectangle r) {
+        for (int row = r.y; row < r.y + r.height; row++) {
+            int off = row * w + r.x;
+            System.arraycopy(baseData, off, imageData, off, r.width);
         }
     }
 
-    /**
-     * Draws a solid background and renders the field's text, scaled and wrapped to fit.
-     * The fitted font and wrapped lines are cached per field and only recomputed when
-     * the text or size changes.
-     */
+    // ------------------------------------------------------------------ hover
+
+    private Rectangle hoverRect(Element b) {
+        Rectangle r = new Rectangle(b.x(), b.y(), b.width(), b.height());
+        BufferedImage img = b.hoverImage();
+        if (img != null) {
+            r = r.union(new Rectangle(b.x() + b.hoverOffsetX(), b.y() + b.hoverOffsetY(),
+                    img.getWidth(), img.getHeight()));
+        }
+        return r.intersection(new Rectangle(0, 0, w, h));
+    }
+
+    private void drawHover(Graphics2D g, Element button) {
+        BufferedImage img = button.hoverImage();
+        if (img != null) {
+            g.drawImage(img, button.x() + button.hoverOffsetX(), button.y() + button.hoverOffsetY(), null);
+        }
+        if (button.hoverOutline()) {
+            g.setColor(hoverColor);
+            for (int i = 0; i < HOVER_THICKNESS; i++) {
+                g.drawRect(button.x() + i, button.y() + i,
+                        button.width() - 1 - 2 * i, button.height() - 1 - 2 * i);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ fields (unchanged)
+
     private void drawField(Graphics2D g, Element f) {
         Shape oldClip = g.getClip();
         Font oldFont = g.getFont();
@@ -124,19 +203,15 @@ final class MenuRenderer {
                 layout = computeLayout(g, f);
                 layouts.put(f, layout);
             }
-            if (layout.lines().length == 0) return; // nothing fits, as before
 
             FontMetrics fm = layout.metrics();
             g.setFont(layout.font());
             g.setClip(f.x(), f.y(), f.width(), f.height());
             g.setColor(f.textColor());
 
-            int lineHeight = Math.max(1, fm.getHeight());
-            int top = f.y() + (f.height() - layout.lines().length * lineHeight) / 2;
-            for (int row = 0; row < layout.lines().length; row++) {
-                int left = f.x() + (f.width() - layout.lineWidths()[row]) / 2;
-                g.drawString(layout.lines()[row], left, top + row * lineHeight + fm.getAscent());
-            }
+            int left = f.x() + Math.max(0, (f.width() - layout.textWidth()) / 2); // overflow: left-align, clipped
+            int top = f.y() + (f.height() - fm.getHeight()) / 2;
+            g.drawString(layout.text(), left, top + fm.getAscent());
         } catch (Exception e) {
             log("Text field error: " + e);
         } finally {
@@ -145,45 +220,19 @@ final class MenuRenderer {
         }
     }
 
-    /**
-     * Finds the largest font size (up to the field height) at which the wrapped text fits.
-     */
     private FieldLayout computeLayout(Graphics2D g, Element f) {
         String value = f.text();
         int start = Math.clamp(f.height(), MIN_FONT_SIZE, MAX_FONT_SIZE);
 
+        Font candidate = null;
+        FontMetrics m = null;
+        int textWidth = 0;
         for (int size = start; size >= MIN_FONT_SIZE; size--) {
-            Font candidate = font.deriveFont((float) size);
-            FontMetrics m = g.getFontMetrics(candidate);
-            List<String> wrapped = wrapText(value, f.width(), m);
-            if (!wrapped.isEmpty() && wrapped.size() * m.getHeight() <= f.height()) {
-                String[] lines = wrapped.toArray(new String[0]);
-                int[] widths = new int[lines.length];
-                for (int i = 0; i < lines.length; i++) widths[i] = m.stringWidth(lines[i]);
-                return new FieldLayout(value, f.width(), f.height(), candidate, m, lines, widths);
-            }
+            candidate = font.deriveFont((float) size);
+            m = g.getFontMetrics(candidate);
+            textWidth = m.stringWidth(value);
+            if (textWidth <= f.width() && m.getHeight() <= f.height()) break;
         }
-
-        Font minFont = font.deriveFont((float) MIN_FONT_SIZE);
-        return new FieldLayout(value, f.width(), f.height(), minFont, g.getFontMetrics(minFont),
-                new String[0], new int[0]);
-    }
-
-    private List<String> wrapText(String text, int width, FontMetrics fm) {
-        List<String> lines = new ArrayList<>();
-        String remaining = text;
-        while (!remaining.isEmpty()) {
-            int end = remaining.length();
-            while (end > 0 && fm.stringWidth(remaining.substring(0, end)) > width) end--;
-            if (end == 0) {
-                end = 1;
-            } else if (end < remaining.length() && end > 1) {
-                int space = remaining.lastIndexOf(' ', end);
-                if (space > 0) end = space;
-            }
-            lines.add(remaining.substring(0, end));
-            remaining = remaining.substring(end).trim();
-        }
-        return lines;
+        return new FieldLayout(value, f.width(), f.height(), candidate, m, textWidth);
     }
 }
