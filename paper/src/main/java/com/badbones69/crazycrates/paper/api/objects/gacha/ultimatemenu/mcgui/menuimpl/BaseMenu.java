@@ -27,13 +27,13 @@ public abstract class BaseMenu implements MCGUIContent {
     }
 
     protected final void addScaledImage(MapMenu menu, String name, int x, int y) {
-        BufferedImage image = MenuUtils.loadImage(name);
-        if (image != null) menu.addImage(name, MenuUtils.scaleBy2(image), x, y);
+        BufferedImage image = MenuUtils.loadImage(name, 2);
+        if (image != null) menu.addImage(name, image, x, y);
     }
 
     protected final void addScaledImageBy(MapMenu menu, String name, int x, int y, int scale) {
-        BufferedImage image = MenuUtils.loadImage(name);
-        if (image != null) menu.addImage(name, MenuUtils.scaleBy(image, scale), x, y);
+        BufferedImage image = MenuUtils.loadImage(name, scale);
+        if (image != null) menu.addImage(name, image, x, y);
     }
 
     protected final void openMenu(ButtonClick b, MenuType type) {

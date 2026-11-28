@@ -245,10 +245,14 @@ public class MapMenu {
     private void redraw(Player player, boolean refreshContent) {
         if (updating) return;
         try {
+            long nanos = System.nanoTime();
+            long d, d1, d2;
             if (refreshContent) content.redraw(this, player);
+            d = System.nanoTime() - nanos;
 
             List<Rectangle> dirty = renderer.render(elements, hovered, controller);
             if (dirty.isEmpty()) return;
+            d1 = System.nanoTime() - nanos - d;
 
             Rectangle first = dirty.getFirst();
             if (dirty.size() == 1 && first.width == image.getWidth() && first.height == image.getHeight()) {
@@ -256,6 +260,8 @@ public class MapMenu {
             } else {
                 canvas.draw(image, 0, 0, dirty);
             }
+            d2 = System.nanoTime() - nanos - d - d1;
+            System.out.println("Redraw took " + (d / 1_000.0) + " us, render took " + (d1 / 1_000.0) + " us, canvas draw took " + (d2 / 1_000.0) + " us, thread name: " + Thread.currentThread().getName());
         } catch (Exception e) {
             log("Draw error: " + e);
         }

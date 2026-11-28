@@ -10,7 +10,7 @@ import static com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mc
 
 final class MenuRenderer {
     private static final int MIN_FONT_SIZE = 6;
-    private static final int MAX_FONT_SIZE = 64;
+    private static final int MAX_FONT_SIZE = 20;
     private static final Color DEFAULT_HOVER_COLOR = new Color(255, 255, 255, 230);
     private static final int HOVER_THICKNESS = 2;
 
@@ -123,7 +123,7 @@ final class MenuRenderer {
             for (Element el : elements) {
                 if (el.kind() == Element.Kind.IMAGE) g.drawImage(el.image(), el.x(), el.y(), null);
             }
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            //g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
             g.setFont(font);
             for (Element el : elements) {
                 if (el.kind() == Element.Kind.FIELD) drawField(g, el);

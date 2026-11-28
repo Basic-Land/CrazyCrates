@@ -51,10 +51,8 @@ final class EditorCommands {
             log("Usage: " + (scale == 1 ? "load" : scale == 2 ? "load-scaled" : "load-scaled-by") + " <image>");
             return;
         }
-        BufferedImage img = MenuUtils.loadImage(arg);
+        BufferedImage img = MenuUtils.loadImage(arg, scale);
         if (img == null) return;
-        if (scale == 2) img = MenuUtils.scaleBy2(img);
-        if (scale >= 3) img = MenuUtils.scaleBy(img, 3);
 
         String name = MenuUtils.stripPng(arg);
         Element loaded = menu.addImage(name, img,
