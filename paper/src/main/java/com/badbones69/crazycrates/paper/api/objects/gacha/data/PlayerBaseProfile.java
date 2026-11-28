@@ -146,6 +146,6 @@ public class PlayerBaseProfile implements Serializable {
     }
 
     public void resetShopLimits() {
-        shops.forEach((shopID, shop) -> shop.clear());
+        shops.forEach((_, shop) -> shop.clear());
     }
 }

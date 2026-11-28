@@ -13,8 +13,8 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -52,7 +52,9 @@ public class MapMenu {
     @Setter
     @Getter
     private volatile MenuController controller;
+    @Getter
     private Element hovered; // button currently under the cursor; guarded by this
+    private boolean updating;
 
     public MapMenu(MCGUIContent content) {
         this.content = content;
@@ -80,19 +82,12 @@ public class MapMenu {
 
     // ------------------------------------------------------------------ adding elements
 
-    public synchronized Element addImage(String name, BufferedImage img, int x, int y) {
+    public Element addImage(String name, BufferedImage img, int x, int y) {
         if (img == null) return null;
         Element el = new Element(Element.Kind.IMAGE, name, img, x, y, img.getWidth(), img.getHeight());
         elements.add(el);
         return el;
     }
-
-//    public synchronized Element replaceImage(String original, String newName, BufferedImage img, int x, int y) {
-//        if (img == null) return null;
-//        Element el = new Element(Element.Kind.IMAGE, name, img, x, y, img.getWidth(), img.getHeight());
-//        elements.add(el);
-//        return el;
-//    }
 
     public Element addField(int x, int y, int w, int h) {
         return addField(null, null, null, null, x, y, w, h);
@@ -102,8 +97,8 @@ public class MapMenu {
         return addField(name, value, null, null, x, y, w, h);
     }
 
-    public synchronized Element addField(String name, String value, Color background, Color text,
-                                         int x, int y, int w, int h) {
+    public Element addField(String name, String value, Color background, Color text,
+                            int x, int y, int w, int h) {
         Element el = new Element(Element.Kind.FIELD, name, null, x, y, w, h);
         el.setText(value);
         el.setColors(background == null ? FIELD_BG : background, text == null ? FIELD_TEXT : text);
@@ -119,7 +114,7 @@ public class MapMenu {
         return addButton(name, x, y, w, h, null);
     }
 
-    public synchronized Element addButton(String name, int x, int y, int w, int h, Consumer<ButtonClick> action) {
+    public Element addButton(String name, int x, int y, int w, int h, Consumer<ButtonClick> action) {
         Element el = new Element(Element.Kind.BUTTON, name, null, x, y, w, h);
         el.action(action);
         elements.add(el);
@@ -133,7 +128,7 @@ public class MapMenu {
      *
      * @return false if no button has that name
      */
-    public synchronized boolean onClick(String buttonName, Consumer<ButtonClick> action) {
+    public boolean onClick(String buttonName, Consumer<ButtonClick> action) {
         boolean found = false;
         for (Element el : elements) {
             if (el.kind() == Element.Kind.BUTTON && buttonName.equalsIgnoreCase(el.name())) {
@@ -158,17 +153,17 @@ public class MapMenu {
      * Call when the cursor moves over the canvas. Outlines the button under the cursor and only redraws when the
      * hovered button changes. Every button is outlined by default; see {@link Element#hoverOutline()} (boolean).
      */
-    public synchronized void handleHover(Player player, int x, int y) {
+    public void handleHover(Player player, int x, int y) {
         Element button = hit(Element.Kind.BUTTON, x, y);
         if (button == hovered) return;
         hovered = button;
-        redraw();
+        redraw(player);
     }
 
     /**
      * Removes the hover outline (e.g. when the cursor leaves or the menu is opened).
      */
-    public synchronized void clearHover() {
+    public void clearHover() {
         if (hovered == null) return;
         hovered = null;
         redraw();
@@ -176,11 +171,11 @@ public class MapMenu {
 
     // ------------------------------------------------------------------ element access
 
-    public synchronized List<Element> elements() {
+    public List<Element> elements() {
         return Collections.unmodifiableList(elements);
     }
 
-    public synchronized void remove(Element el) {
+    public void remove(Element el) {
         elements.remove(el);
         if (el == hovered) hovered = null;
     }
@@ -188,7 +183,7 @@ public class MapMenu {
     /**
      * The n-th (1-based) element of a kind, in creation order.
      */
-    public synchronized Element element(Element.Kind kind, int n) {
+    public Element element(Element.Kind kind, int n) {
         int count = 0;
         for (Element el : elements) {
             if (el.kind() == kind && ++count == n) return el;
@@ -199,7 +194,7 @@ public class MapMenu {
     /**
      * 1-based number of the element among elements of its kind, or -1.
      */
-    public synchronized int number(Element target) {
+    public int number(Element target) {
         int n = 0;
         for (Element el : elements) {
             if (el.kind() == target.kind()) n++;
@@ -211,7 +206,7 @@ public class MapMenu {
     /**
      * The topmost (last added) element of a kind at the canvas point, or null.
      */
-    public synchronized Element hit(Element.Kind kind, int x, int y) {
+    public Element hit(Element.Kind kind, int x, int y) {
         for (int i = elements.size() - 1; i >= 0; i--) {
             Element el = elements.get(i);
             if (el.kind() == kind && el.contains(x, y)) return el;
@@ -228,7 +223,7 @@ public class MapMenu {
         setFieldValue(fieldNumber, String.valueOf(number));
     }
 
-    public synchronized void setFieldValue(int fieldNumber, String text) {
+    public void setFieldValue(int fieldNumber, String text) {
         Element field = element(Element.Kind.FIELD, fieldNumber);
         if (field == null) {
             log("No text field #" + fieldNumber);
@@ -243,10 +238,22 @@ public class MapMenu {
     /**
      * Repaints the backing image and sends it to the canvas.
      */
-    public synchronized void redraw() {
+    public void redraw() {
+        redraw(null);
+    }
+
+    public void redraw(Player player) {
+        if (updating) return;
         try {
+            long nanos = System.nanoTime();
+            long d, d1, d2;
+            content.redraw(this, player);
+            d = System.nanoTime() - nanos;
             renderer.render(elements, hovered, controller);
+            d1 = System.nanoTime() - nanos - d;
             canvas.draw(image, 0, 0);
+            d2 = System.nanoTime() - nanos - d - d1;
+            System.out.println("Redraw took " + (d / 1_000.0) + " us, render took " + (d1 / 1_000.0) + " us, canvas draw took " + (d2 / 1_000.0) + " us, thread name: " + Thread.currentThread().getName());
         } catch (Exception e) {
             log("Draw error: " + e);
         }
@@ -255,10 +262,14 @@ public class MapMenu {
     public void open(Player player) {
         try {
             hovered = null;
-            redraw();
             player.getInventory().setHeldItemSlot(8);
+
+            updating = true;
             content.populate(this, player);
-            MenuUtils.OPEN_MENUS.computeIfAbsent(player.getUniqueId(), _ -> new ConcurrentHashMap<>()).put(content.menuType(), this);
+            updating = false;
+            redraw(player);
+
+            MenuUtils.OPEN_MENUS.computeIfAbsent(player.getUniqueId(), _ -> new HashMap<>()).put(content.menuType(), this);
             engine.openView(player, new ClickListener(this, player), VIEW_OPTIONS);
         } catch (Exception e) {
             e.printStackTrace();
@@ -273,16 +284,14 @@ public class MapMenu {
         MenuController c = controller;
         try {
             if (c != null) {
-                synchronized (this) {
-                    c.click(player, x, y, click);
-                    redraw();
-                }
+                c.click(player, x, y, click);
+                redraw(player);
                 return;
             }
             Element button;
-            synchronized (this) {
-                button = hit(Element.Kind.BUTTON, x, y);
-            }
+
+            button = hit(Element.Kind.BUTTON, x, y);
+
             // run outside the lock so a slow action cannot block drawing
             if (button != null && button.action() != null) {
                 button.action().accept(new ButtonClick(player, this, button, x, y, click));
@@ -293,7 +302,7 @@ public class MapMenu {
         }
     }
 
-    public synchronized void handleKey(Player player, Key key, boolean down) {
+    public void handleKey(Player player, Key key, boolean down) {
         MenuController c = controller;
         if (c == null) return;
         try {
@@ -302,10 +311,10 @@ public class MapMenu {
             e.printStackTrace();
             log("Key error: " + e);
         }
-        redraw();
+        redraw(player);
     }
 
-    public synchronized void handleChat(Player player, String text) {
+    public void handleChat(Player player, String text) {
         MenuController c = controller;
         if (c == null) return;
         try {
@@ -314,10 +323,10 @@ public class MapMenu {
             e.printStackTrace();
             log("Chat error: " + e);
         }
-        redraw();
+        redraw(player);
     }
 
-    public synchronized void handleClose(Player player) {
+    public void handleClose(Player player) {
         MenuController c = controller;
         if (c == null) return;
         try {

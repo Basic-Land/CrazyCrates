@@ -179,6 +179,7 @@ public class CommandManager {
                 new Stats(),
                 new Convert(),
                 new CommandSet(),
+                new ResetShop(),
 
                 new CommandGive(),
                 new CommandOpen(),

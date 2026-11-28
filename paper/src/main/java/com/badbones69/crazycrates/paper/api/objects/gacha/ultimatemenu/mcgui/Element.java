@@ -37,6 +37,19 @@ public final class Element {
         this.height = height;
     }
 
+    /** Shows img with its top-left at the button's top-left. */
+    public Element setHoverImage(BufferedImage img) {
+        return setHoverImage(img, 0, 0);
+    }
+
+    /** Shows img at (button.x + offsetX, button.y + offsetY) while hovered. Pass null to remove. */
+    public Element setHoverImage(BufferedImage img, int offsetX, int offsetY) {
+        this.hoverImage = img;
+        this.hoverOffsetX = offsetX;
+        this.hoverOffsetY = offsetY;
+        return this;
+    }
+
     public void setBounds(int x, int y, int w, int h) {
         this.x = x;
         this.y = y;
@@ -62,19 +75,6 @@ public final class Element {
         if (px < 0 || py < 0 || px >= width || py >= height) return false;
         if (kind == Kind.IMAGE) return (image.getRGB(px, py) >>> 24) != 0;
         return true;
-    }
-
-    /** Shows img with its top-left at the button's top-left. */
-    public Element setHoverImage(BufferedImage img) {
-        return setHoverImage(img, 0, 0);
-    }
-
-    /** Shows img at (button.x + offsetX, button.y + offsetY) while hovered. Pass null to remove. */
-    public Element setHoverImage(BufferedImage img, int offsetX, int offsetY) {
-        this.hoverImage = img;
-        this.hoverOffsetX = offsetX;
-        this.hoverOffsetY = offsetY;
-        return this;
     }
 
     public enum Kind {IMAGE, FIELD, BUTTON}

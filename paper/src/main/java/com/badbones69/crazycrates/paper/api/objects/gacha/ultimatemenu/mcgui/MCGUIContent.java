@@ -19,6 +19,10 @@ public interface MCGUIContent {
 
     MenuType menuType();
 
+    default void redraw(MapMenu menu, Player player) {
+
+    }
+
     default Font font() {
         Font font;
         CrazyCrates plugin = CrazyCrates.getPlugin();
