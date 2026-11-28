@@ -24,6 +24,9 @@ public final class Element {
     private Consumer<ButtonClick> action; // buttons only
     @Setter
     private boolean hoverOutline = true;  // buttons only: outline when hovered
+    private BufferedImage hoverImage;
+    private int hoverOffsetX, hoverOffsetY;
+
     Element(Kind kind, String name, BufferedImage image, int x, int y, int width, int height) {
         this.kind = kind;
         this.name = name;
@@ -59,6 +62,19 @@ public final class Element {
         if (px < 0 || py < 0 || px >= width || py >= height) return false;
         if (kind == Kind.IMAGE) return (image.getRGB(px, py) >>> 24) != 0;
         return true;
+    }
+
+    /** Shows img with its top-left at the button's top-left. */
+    public Element setHoverImage(BufferedImage img) {
+        return setHoverImage(img, 0, 0);
+    }
+
+    /** Shows img at (button.x + offsetX, button.y + offsetY) while hovered. Pass null to remove. */
+    public Element setHoverImage(BufferedImage img, int offsetX, int offsetY) {
+        this.hoverImage = img;
+        this.hoverOffsetX = offsetX;
+        this.hoverOffsetY = offsetY;
+        return this;
     }
 
     public enum Kind {IMAGE, FIELD, BUTTON}

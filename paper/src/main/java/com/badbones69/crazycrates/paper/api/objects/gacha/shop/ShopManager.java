@@ -142,7 +142,7 @@ public class ShopManager {
                 .forEach(itemStack -> inventory.setItem(slot.getAndIncrement(), itemStack));
     }
 
-    private ItemStack apply(Player player, ShopItem shopItem, ShopData shopData) {
+    public ItemStack apply(Player player, ShopItem shopItem, ShopData shopData) {
         if (shopItem == null) return null;
         ShopPurchase shopPurchase = limitManager.getData(player, shopData.shopID(), shopItem, 0);
         ItemStack stack = shopItem.stack().clone();

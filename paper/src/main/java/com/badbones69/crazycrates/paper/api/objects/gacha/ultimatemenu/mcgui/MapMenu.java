@@ -160,7 +160,6 @@ public class MapMenu {
      */
     public synchronized void handleHover(Player player, int x, int y) {
         Element button = hit(Element.Kind.BUTTON, x, y);
-        if (button != null && !button.hoverOutline()) button = null;
         if (button == hovered) return;
         hovered = button;
         redraw();

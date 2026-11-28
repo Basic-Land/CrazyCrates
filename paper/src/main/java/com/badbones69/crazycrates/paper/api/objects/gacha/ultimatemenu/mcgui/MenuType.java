@@ -3,9 +3,9 @@ package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.EmptyMapMenu;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.GachaMapMenuContent;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.PreviewMapMenu;
-import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop.ShopVoteMapMenu;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop.ShopMysticMapMenu;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop.ShopStellarMapMenu;
+import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop.ShopVoteMapMenu;
 import lombok.Getter;
 
 public enum MenuType {

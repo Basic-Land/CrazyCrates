@@ -16,6 +16,16 @@ public class LimitManager {
         var shops = playerBaseProfile.getShops();
         int bought = shops.computeIfAbsent(shopID, _ -> new HashMap<>()).computeIfAbsent(item.id(), _ -> 0);
 
+        LimitType limitType = getLimitType(item, bought);
+
+        if (amount > 0 && limitType == LimitType.SUCCESS) {
+            shops.get(shopID).put(item.id(), bought + amount);
+        }
+
+        return new ShopPurchase(limitType, bought);
+    }
+
+    public LimitType getLimitType(ShopItem item, int bought) {
         LimitType limitType;
 
         if (item.isUnlimited()) {
@@ -26,10 +36,6 @@ public class LimitManager {
             limitType = LimitType.SUCCESS;
         }
 
-        if (amount > 0 && limitType == LimitType.SUCCESS) {
-            shops.get(shopID).put(item.id(), bought + amount);
-        }
-
-        return new ShopPurchase(limitType, bought);
+        return limitType;
     }
 }

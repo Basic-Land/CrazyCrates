@@ -1,19 +1,37 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop;
 
+import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
+import com.badbones69.crazycrates.paper.api.objects.gacha.enums.ShopID;
+import com.badbones69.crazycrates.paper.api.objects.gacha.shop.LimitManager;
+import com.badbones69.crazycrates.paper.api.objects.gacha.shop.ShopData;
+import com.badbones69.crazycrates.paper.api.objects.gacha.shop.ShopItem;
+import com.badbones69.crazycrates.paper.api.objects.gacha.shop.ShopManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MapMenu;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuUtils;
+import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.atlas.AtlasParser;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.BaseMenu;
+import cz.dan.renderWrapper.RenderWrapper;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
+import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 public abstract class ShopBase extends BaseMenu {
     protected static final int[][][] positions = new int[2][9][2];
     private static final BufferedImage blank = MenuUtils.loadImage("shop/blank");
+    public static final AtlasParser INSTANCE;
+
     static {
         int x = 345, y = 342;
         for (int row = 0; row < positions.length; row++) {
@@ -25,9 +43,42 @@ public abstract class ShopBase extends BaseMenu {
             x = 345;
             y += 36;
         }
+        Path path = CrazyCrates.getPlugin().getDataFolder().toPath();
+        INSTANCE = AtlasParser.load(path.resolve("mcgui/atlas/atlas.json"), path.resolve("mcgui/atlas/atlas.png"));
     }
 
-    public abstract List<String> getItems();
+    private void generateHovers() {
+        ShopManager shopManager = databaseManager.getShopManager();
+        LimitManager limitManager = shopManager.getLimitManager();
+        for (ShopData shop : shopManager.getShops()) {
+            for (ShopItem item : shop.sorted().toList()) {
+                if (!item.isUnlimited()) {
+                    int limit = item.limit();
+                }
+
+
+
+
+//                ItemMeta itemMeta = stack.getItemMeta();
+//                List<Component> lore = itemMeta.lore();
+//
+//                System.out.println("Processing item: " + itemMeta.displayName() + " with hashcode: " + item.hashCode());
+//
+//                if (lore != null) {
+//                    System.out.println("Rendering lore for item: " + itemMeta.displayName() + " with hashcode: " + item.hashCode());
+//                    BufferedImage image = RenderWrapper.renderTooltip(lore);
+//                    try {
+//                        File dataFolder = CrazyCrates.getPlugin().getDataFolder();
+//                        ImageIO.write(image, "png", new File(dataFolder, "mcgui/textures/shop/lore/" + lore.hashCode() + ".png"));
+//                    } catch (IOException e) {
+//                        throw new RuntimeException(e);
+//                    }
+//                }
+            }
+        }
+    }
+
+    public abstract ShopID shopID();
 
     @Override
     public void build(MapMenu menu) {
@@ -64,19 +115,41 @@ public abstract class ShopBase extends BaseMenu {
             openMenu(b, MenuType.GACHA);
         });
 
-        setItems(menu, getItems());
+        setItems(menu);
     }
 
-    protected final void setItems(MapMenu menu, List<String> names) {
+    private void setItems(MapMenu menu) {
+        ShopData data = null;
+        ShopManager shopManager = databaseManager.getShopManager();
+        for (ShopData shop : shopManager.getShops()) {
+            if (shop.shopID() == shopID()) {
+                data = shop;
+                break;
+            }
+        }
+        if (data == null) return;
+        List<BufferedImage> list = data.sorted().map(item -> {
+            ItemStack stack = item.stack();
+            ItemMeta itemMeta = stack.getItemMeta();
+
+            Material type = stack.getType();
+            String key = type.getKey().toString();
+            if (itemMeta.hasCustomModelDataComponent()) {
+                return INSTANCE.getTexture(key, itemMeta.getCustomModelDataComponent().getFloats().getFirst());
+            }
+            return INSTANCE.getTexture(key);
+        }).toList();
+
         int index = 0;
         for (int[][] position : positions) {
             for (int[] ints : position) {
                 int x = ints[0];
                 int y = ints[1];
 
-                if (index < names.size()) {
-                    String name = names.get(index);
-                    addImage(menu, name, x, y);
+                if (index < list.size()) {
+                    BufferedImage name = list.get(index);
+                    menu.addImage("item" + index, name, x, y);
+                    menu.addButton(x, y, 36, 36);
                 } else {
                     menu.addImage("blank", blank, x, y);
                 }

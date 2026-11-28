@@ -52,7 +52,10 @@ final class MenuRenderer {
                 if (el.kind() == Element.Kind.FIELD) drawField(g, el);
             }
 
-            if (hovered != null) drawHoverOutline(g, hovered);
+            if (hovered != null) {
+                drawHoverImage(g, hovered);
+                if (hovered.hoverOutline()) drawHoverOutline(g, hovered);
+            }
 
             if (overlay != null) overlay.paintOverlay(g);
         } finally {
@@ -134,5 +137,11 @@ final class MenuRenderer {
             remaining = remaining.substring(end).trim();
         }
         return lines;
+    }
+
+    private void drawHoverImage(Graphics2D g, Element button) {
+        BufferedImage img = button.hoverImage();
+        if (img == null) return;
+        g.drawImage(img, button.x() + button.hoverOffsetX(), button.y() + button.hoverOffsetY(), null);
     }
 }

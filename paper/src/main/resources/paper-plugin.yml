@@ -51,6 +51,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    renderWrapper:
+      load: BEFORE
+      required: false
+      join-classpath: true
 
     # Other crate plugins to migrate for people
     ExcellentCrates:
