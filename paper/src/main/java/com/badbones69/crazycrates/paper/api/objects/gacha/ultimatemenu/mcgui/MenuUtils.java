@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class MenuUtils {
-    public static final TickedCache<UUID, Map<MenuType, MapMenu>> OPEN_MENUS = new TickedCache<>(1200);
+    public static final TickedCache<UUID, Map<MenuType, MapMenu>> OPEN_MENUS = new TickedCache<>(6000);
     private static final Map<String, BufferedImage> IMAGE_CACHE = new HashMap<>();
 
     private static BufferedImage scaleBy(BufferedImage source, int scale) {

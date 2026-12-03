@@ -4,6 +4,7 @@ import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
+import com.badbones69.crazycrates.paper.api.objects.gacha.enums.NumberType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Rarity;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MapMenu;
@@ -93,17 +94,18 @@ public class GachaMapMenuContent extends BaseMenu {
 
         Color background = new Color(0xd5cdbd);
         Color text = new Color(0);
+        Color bg2 = new Color(0x3d3d3d);
 
         menu.addField("legendary display", "LEG", background, text, 174, 296, 60, 22);
         menu.addField("epic display", "EPIC", background, text, 174, 322, 60, 22);
-        menu.addField("epic current pity", null, background, text, 236, 322, 32, 22);
-        menu.addField("legendary current pity", null, background, text, 236, 296, 32, 22);
-        menu.addField("legendary max pity", null, background, text, 286, 296, 32, 22);
-        menu.addField("epic max pity", null, background, text, 286, 322, 32, 22);
+        menu.addField("epic current pity", null, background, text, 236, 322, 32, 22).numberType(NumberType.LEGENDARY_PITY);
+        menu.addField("legendary current pity", null, background, text, 236, 296, 32, 22).numberType(NumberType.LEGENDARY_PITY);
+        menu.addField("legendary max pity", null, background, text, 286, 296, 32, 22).numberType(NumberType.LEGENDARY_PITY);
+        menu.addField("epic max pity", null, background, text, 286, 322, 32, 22).numberType(NumberType.LEGENDARY_PITY);
         menu.addField("remaining time", null, background, text, 178, 436, 134, 18);
-        menu.addField("premium tokeny", null, 222, 126, 90, 18);
-        menu.addField("vote tokeny", null, 222, 80, 90, 18);
-        menu.addField("keys", null, 758, 126, 90, 18);
+        menu.addField("premium tokeny", null, bg2, text, 222, 126, 90, 18).numberType(NumberType.NONE);
+        menu.addField("vote tokeny", null, bg2, text, 222, 80, 90, 18).numberType(NumberType.NONE);
+        menu.addField("keys", null, bg2, text, 758, 126, 90, 18).numberType(NumberType.NONE);
 
         menu.addButton("history", 345, 485, 32, 32, b -> {
             Player player = b.player();

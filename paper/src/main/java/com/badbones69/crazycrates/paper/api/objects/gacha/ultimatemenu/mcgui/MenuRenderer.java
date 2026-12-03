@@ -1,5 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
+import com.badbones69.crazycrates.paper.api.objects.gacha.enums.NumberType;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
@@ -10,7 +12,7 @@ import static com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mc
 
 final class MenuRenderer {
     private static final int MIN_FONT_SIZE = 6;
-    private static final int MAX_FONT_SIZE = 20;
+    private static final int MAX_FONT_SIZE = 32;
     private static final Color DEFAULT_HOVER_COLOR = new Color(255, 255, 255, 230);
     private static final int HOVER_THICKNESS = 2;
 
@@ -187,6 +189,10 @@ final class MenuRenderer {
     // ------------------------------------------------------------------ fields (unchanged)
 
     private void drawField(Graphics2D g, Element f) {
+        if (f.numberType() != null) {
+            numbers(g, f);
+            return;
+        }
         Shape oldClip = g.getClip();
         Font oldFont = g.getFont();
         try {
@@ -218,6 +224,37 @@ final class MenuRenderer {
             g.setClip(oldClip);
             g.setFont(oldFont);
         }
+    }
+
+    private void numbers(Graphics2D g, Element f) {
+        Shape oldClip = g.getClip();
+        Color oldColor = g.getColor();
+        int x = 0;
+        try {
+            g.clipRect(f.x(), f.y(), f.width(), f.height());
+            String text = f.text();
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                BufferedImage dig = MenuUtils.loadImage("test/" + convert(c, f.numberType()), 2);
+                if (dig == null) {
+                    log("Missing number image for " + c + " in field " + f.name());
+                    continue;
+                }
+                g.drawImage(dig, f.x() + x, f.y(), null);
+                x += dig.getWidth() - 1;
+            }
+            if (x < f.width()) {
+                g.setColor(f.background());
+                g.fillRect(f.x() + x, f.y(), f.width() - x, f.height());
+            }
+        } finally {
+            g.setClip(oldClip);
+            g.setColor(oldColor);
+        }
+    }
+
+    private String convert(char c, NumberType numberType) {
+        return "num" + c + (numberType == NumberType.LEGENDARY_PITY ? "_leg" : "");
     }
 
     private FieldLayout computeLayout(Graphics2D g, Element f) {

@@ -1,5 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
+import com.badbones69.crazycrates.paper.api.objects.gacha.enums.NumberType;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -26,6 +27,8 @@ public final class Element {
     private boolean hoverOutline = true;  // buttons only: outline when hovered
     private BufferedImage hoverImage;
     private int hoverOffsetX, hoverOffsetY;
+    @Setter
+    private NumberType numberType = null;
 
     Element(Kind kind, String name, BufferedImage image, int x, int y, int width, int height) {
         this.kind = kind;

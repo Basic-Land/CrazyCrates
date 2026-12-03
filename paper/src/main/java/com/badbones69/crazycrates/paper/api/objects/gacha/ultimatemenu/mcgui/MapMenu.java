@@ -1,9 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
+import ai.resourcepack.ui.framework.api.*;
 import ai.resourcepack.ui.framework.api.Canvas;
-import ai.resourcepack.ui.framework.api.Key;
-import ai.resourcepack.ui.framework.api.UIFramework;
-import ai.resourcepack.ui.framework.api.ViewOptions;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import lombok.Getter;
 import lombok.Setter;
@@ -62,6 +60,7 @@ public class MapMenu {
         canvas = engine.canvas(settings.width() / 128, settings.height() / 128);
         canvas.transparency(settings.transparency());
         canvas.tint(settings.tintColor());
+        canvas.dither(settings.dither());
         font = content.font();
         image = new BufferedImage(settings.width(), settings.height(), BufferedImage.TYPE_INT_ARGB);
         renderer = new MenuRenderer(image, font);

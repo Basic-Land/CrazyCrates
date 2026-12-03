@@ -11,7 +11,7 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 
 public abstract class BaseMenu implements MCGUIContent {
-    private static final CanvasSettings CANVAS_SETTINGS = new CanvasSettings(1024, 640, true, 0);
+    private static final CanvasSettings CANVAS_SETTINGS = new CanvasSettings(1024, 640, true, 0, false);
     protected static final CrazyCrates plugin = CrazyCrates.getPlugin();
     protected static final DatabaseManager databaseManager = plugin.getCrateManager().getDatabaseManager();
     protected static final ShopManager shopManager = databaseManager.getShopManager();
