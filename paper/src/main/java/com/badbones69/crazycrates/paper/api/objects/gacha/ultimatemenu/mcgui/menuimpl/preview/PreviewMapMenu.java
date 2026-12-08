@@ -1,17 +1,17 @@
-package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl;
+package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.preview;
 
+import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MapMenu;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuType;
-import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuUtils;
+import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.BaseMenu;
 import org.bukkit.entity.Player;
 
-import java.util.Map;
-
 public class PreviewMapMenu extends BaseMenu {
-    public PreviewMapMenu() {
+    private final Crate crate;
 
+    public PreviewMapMenu(Crate crate) {
+        this.crate = crate;
     }
-
 
     @Override
     public void build(MapMenu menu) {
@@ -23,13 +23,15 @@ public class PreviewMapMenu extends BaseMenu {
 
         menu.addField("preview", "Preview Menu", 248, 101, 529, 48);
 
-        menu.addButton(371, 300, 66, 66);
+        menu.addButton("common", 371, 300, 66, 66, b -> {
+            openMenu(b, MenuType.PREVIEW_COMMON, crate);
+        });
         menu.addButton(479, 300, 66, 66);
         menu.addButton(587, 300, 66, 66);
         menu.addButton(700, 408, 56, 56);
         menu.addButton(480, 413, 64, 51);
         menu.addButton("main menu", 273, 413, 52, 52, b -> {
-            openMenu(b, MenuType.GACHA);
+            openMenu(b, MenuType.GACHA, crate);
         });
     }
 

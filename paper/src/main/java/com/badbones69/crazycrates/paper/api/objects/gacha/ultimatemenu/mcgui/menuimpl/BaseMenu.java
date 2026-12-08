@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.shop.ShopManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.*;
@@ -36,10 +37,10 @@ public abstract class BaseMenu implements MCGUIContent {
         if (image != null) menu.addImage(name, image, x, y);
     }
 
-    protected final void openMenu(ButtonClick b, MenuType type) {
+    protected final void openMenu(ButtonClick b, MenuType type, Crate crate) {
         b.close();
         Player player = b.player();
-        MenuUtils.OPEN_MENUS.computeIfAbsent(player.getUniqueId(), _ -> new HashMap<>()).computeIfAbsent(type, a -> new MapMenu(a.getMenu())).open(player);
+        MenuUtils.OPEN_MENUS.computeIfAbsent(player.getUniqueId(), _ -> new HashMap<>()).computeIfAbsent(type, a -> new MapMenu(a.create(player, crate))).open(player);
     }
 
     protected static void runAsync(RunnableException runnable) {

@@ -19,6 +19,7 @@ import java.util.List;
  */
 public class GachaMapMenuContent extends BaseMenu {
     private final int selectedCrate, totalPageAmount, currentPage;
+    private final Crate crate;
     private final CrateSettings crateSettings;
 
     public GachaMapMenuContent() {
@@ -26,7 +27,8 @@ public class GachaMapMenuContent extends BaseMenu {
     }
 
     public GachaMapMenuContent(Crate crate) {
-        crateSettings = crate.getCrateSettings();
+        this.crate = crate;
+        this.crateSettings = crate.getCrateSettings();
         int page = 0;
         int selectedCrate = 0;
         List<List<CrateSettings>> crateSettingsSplit = databaseManager.getCrateSettingsSplit();
@@ -116,12 +118,12 @@ public class GachaMapMenuContent extends BaseMenu {
         menu.addButton("preview menu", 381, 485, 32, 32, b -> {
             Player player = b.player();
             player.playSound(ItemRepo.CLICK);
-            openMenu(b, MenuType.PREVIEW);
+            openMenu(b, MenuType.PREVIEW, crate);
         });
         menu.addButton("shop", 418, 485, 32, 32, b -> {
             Player player = b.player();
             player.playSound(ItemRepo.CLICK);
-            openMenu(b, MenuType.VOTE_SHOP);
+            openMenu(b, MenuType.VOTE_SHOP, crate);
         });
         menu.addButton("1x pull", 523, 482, 72, 36);
         menu.addButton("10x pull", 598, 482, 72, 36);

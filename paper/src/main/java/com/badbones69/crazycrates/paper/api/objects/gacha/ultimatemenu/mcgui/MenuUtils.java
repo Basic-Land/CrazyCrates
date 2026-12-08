@@ -36,6 +36,7 @@ public class MenuUtils {
     }
 
     public static BufferedImage loadImage(String name, int scaleBy) {
+        if (name == null || name.isEmpty()) return null;
         String stripped = stripPng(name);
         return IMAGE_CACHE.computeIfAbsent(stripped + "_" + scaleBy, n -> {
             File file = CrazyCrates.getPlugin().getDataFolder().toPath().resolve("mcgui/textures/" + stripped + ".png").toFile();
