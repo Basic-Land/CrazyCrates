@@ -1,5 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.editor;
 
+import ai.resourcepack.ui.framework.api.Click;
 import ai.resourcepack.ui.framework.api.Key;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.Element;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MapMenu;
@@ -82,8 +83,8 @@ public final class MenuEditor implements MenuController {
     // ---------------------------------------------------------------- MenuController
 
     @Override
-    public void click(Player player, int x, int y, String clickName) {
-        boolean right = clickName.toUpperCase().contains("RIGHT");
+    public void click(Player player, int x, int y, Click clickName) {
+        boolean right = clickName == Click.RIGHT;
         switch (tool) {
             case PREVIEW -> {
                 Element button = menu.hit(Element.Kind.BUTTON, x, y);

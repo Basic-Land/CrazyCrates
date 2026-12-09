@@ -286,8 +286,7 @@ public class MapMenu {
 
     // ------------------------------------------------------------------ input (called by ClickListener)
 
-    public void handleClick(Player player, int x, int y, String clickName) {
-        String click = clickName == null ? "" : clickName;
+    public void handleClick(Player player, int x, int y, Click click) {
         MenuController c = controller;
         try {
             if (c != null) {

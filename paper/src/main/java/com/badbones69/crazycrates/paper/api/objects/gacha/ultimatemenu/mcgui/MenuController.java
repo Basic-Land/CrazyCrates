@@ -1,5 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
+import ai.resourcepack.ui.framework.api.Click;
 import ai.resourcepack.ui.framework.api.Key;
 import org.bukkit.entity.Player;
 
@@ -10,7 +11,7 @@ import java.awt.*;
  * Without a controller the menu only dispatches button actions. The editor is a controller.
  */
 public interface MenuController {
-    void click(Player player, int x, int y, String clickName);
+    void click(Player player, int x, int y, Click clickName);
 
     /**
      * @return true if the menu should be redrawn

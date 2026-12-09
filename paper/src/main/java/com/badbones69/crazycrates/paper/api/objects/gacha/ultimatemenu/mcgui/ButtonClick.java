@@ -1,5 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui;
 
+import ai.resourcepack.ui.framework.api.Click;
 import ai.resourcepack.ui.framework.api.UIFramework;
 import ai.resourcepack.ui.framework.api.View;
 import org.bukkit.entity.Player;
@@ -12,15 +13,15 @@ import org.bukkit.entity.Player;
  * @param button    the clicked button
  * @param x         canvas x of the click
  * @param y         canvas y of the click
- * @param clickName name of the framework's click type (e.g. LEFT / RIGHT), never null
+ * @param click name of the framework's click type (e.g. LEFT / RIGHT), never null
  */
-public record ButtonClick(Player player, MapMenu menu, Element button, int x, int y, String clickName) {
+public record ButtonClick(Player player, MapMenu menu, Element button, int x, int y, Click click) {
     public String name() {
         return button.name();
     }
 
     public boolean isRight() {
-        return clickName.toUpperCase().contains("RIGHT");
+        return click == Click.RIGHT;
     }
 
     public boolean isLeft() {

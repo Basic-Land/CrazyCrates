@@ -24,7 +24,7 @@ public record ClickListener(MapMenu menu, Player player) implements ViewContent 
 
     @Override
     public void click(View view, int x, int y, Click click) {
-        menu.handleClick(player, x, y, click == null ? "" : click.name());
+        menu.handleClick(player, x, y, click);
     }
 
     @Override
