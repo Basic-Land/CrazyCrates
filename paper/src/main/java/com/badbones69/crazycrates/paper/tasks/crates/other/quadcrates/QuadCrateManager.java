@@ -1,19 +1,18 @@
 package com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates;
 
-import com.badbones69.crazycrates.paper.api.objects.crates.CrateLocation;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.support.holograms.HologramManager;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.structures.StructureManager;
-import com.ryderbelserion.fusion.paper.api.enums.Scheduler;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.Scheduler;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.*;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.SpiralManager;
 import com.badbones69.crazycrates.paper.api.ChestManager;
 import org.bukkit.block.Block;
@@ -31,9 +30,11 @@ import java.util.HashMap;
 public class QuadCrateManager {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+    private final CacheManager cacheManager = this.platform.getCacheManager();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
+    private final CrateManager crateManager = this.platform.getCrateManager();
+    private final BukkitUserManager userManager = this.platform.getUserManager();
 
     private final QuadCrateManager instance;
 
@@ -81,6 +82,8 @@ public class QuadCrateManager {
     // Get the structure handler.
     private final StructureManager handler;
 
+    private final int amount;
+
     /**
      * A constructor to build the quad crate session.
      *
@@ -91,7 +94,16 @@ public class QuadCrateManager {
      * @param inHand checks the hand of the player.
      * @param handler the structure handler instance.
      */
-    public QuadCrateManager(@NotNull final Player player, @NotNull final Crate crate, @NotNull final KeyType keyType, @NotNull final Location spawnLocation, final boolean inHand, @NotNull final StructureManager handler) {
+    public QuadCrateManager(
+            @NotNull final Player player,
+            @NotNull final Crate crate,
+            @NotNull final KeyType keyType,
+            @NotNull final Location spawnLocation,
+            final boolean inHand,
+            @NotNull final StructureManager handler,
+
+            final int amount
+    ) {
         this.instance = this;
         this.player = player;
         this.crate = crate;
@@ -109,6 +121,8 @@ public class QuadCrateManager {
         this.particleColor = crate.getColor();
 
         this.crateManager.addQuadSession(this.instance);
+
+        this.amount = amount;
     }
 
     /**
@@ -116,10 +130,10 @@ public class QuadCrateManager {
      */
     public void startCrate() {
         // Check if it is on a block.
-        if (this.spawnLocation.clone().subtract(0, 1, 0).getBlock().getType() == Material.AIR) {
-            Messages.not_on_block.sendMessage(player);
+        if (this.spawnLocation.clone().subtract(0, 1, 0).getBlock().isEmpty()) {
+            Message.not_on_block.sendMessage(this.player);
 
-            this.crateManager.removePlayerFromOpeningList(player);
+            this.cacheManager.removeActiveCrate(this.player.getUniqueId());
 
             this.crateManager.removeQuadSession(this.instance);
 
@@ -128,9 +142,9 @@ public class QuadCrateManager {
 
         // Check if schematic folder is empty.
         if (this.crateManager.getCrateSchematics().isEmpty()) {
-            Messages.no_schematics_found.sendMessage(player);
+            Message.schematics_empty.sendMessage(this.player);
 
-            this.crateManager.removePlayerFromOpeningList(this.player);
+            this.cacheManager.removeActiveCrate(this.player.getUniqueId());
 
             this.crateManager.removeQuadSession(this.instance);
 
@@ -140,34 +154,37 @@ public class QuadCrateManager {
         // Check if the blocks are able to be changed.
         final Set<Location> structureLocations = this.handler.getBlocks(this.spawnLocation.clone());
 
+        final List<String> blocks = this.handler.getBlockBlacklist();
+
         // Loop through the blocks and check if the blacklist contains the block type.
         // Do not open the crate if the block is not able to be changed.
-        for (Location loc : structureLocations) {
+        for (final Location loc : structureLocations) {
             final Block block = loc.getBlock();
-            final Material type = block.getType();
 
-            if (this.handler.getBlockBlacklist().contains(type)) {
-                Messages.needs_more_room.sendMessage(player);
+            if (blocks.contains(block.translationKey())) {
+                Message.not_enough_room.sendMessage(this.player);
 
-                this.crateManager.removePlayerFromOpeningList(this.player);
+                this.cacheManager.removeActiveCrate(this.player.getUniqueId());
 
                 this.crateManager.removeQuadSession(this.instance);
 
-                return;
-            } else {
-                if (type != Material.AIR) this.oldBlocks.put(block.getLocation(), block.getState());
+                continue;
+            }
+
+            if (!block.isEmpty()) {
+                this.oldBlocks.put(block.getLocation(), block.getState());
             }
         }
 
         final List<Entity> shovePlayers = new ArrayList<>();
 
-        for (final Entity entity : player.getNearbyEntities(3, 3, 3)) {
+        for (final Entity entity : this.player.getNearbyEntities(3, 3, 3)) {
             if (entity instanceof Player entityPlayer) {
                 for (final QuadCrateManager ongoingCrate : this.crateManager.getQuadSessions()) {
                     if (entityPlayer.getUniqueId().equals(ongoingCrate.player.getUniqueId())) {
-                        Messages.too_close_to_another_player.sendMessage(this.player, "{player}", entityPlayer.getName());
+                        Message.must_not_be_next_to_player.sendMessage(this.player, "{player}", entityPlayer.getName());
 
-                        this.crateManager.removePlayerFromOpeningList(this.player);
+                        this.cacheManager.removeActiveCrate(this.player.getUniqueId());
 
                         this.crateManager.removeQuadSession(this.instance);
 
@@ -179,10 +196,10 @@ public class QuadCrateManager {
             }
         }
 
-        if (!this.userManager.takeKeys(this.player.getUniqueId(), this.crate.getFileName(), this.keyType, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, this.checkHand)) {
-            this.crateManager.removePlayerFromOpeningList(this.player);
-
+        if (!this.userManager.takeKeys(this.player.getUniqueId(), this.crate.getFileName(), this.keyType, this.amount, this.checkHand)) {
             this.crateManager.removeQuadSession(this.instance);
+
+            this.crateManager.endCrate(this.crate, this.player);
 
             return;
         }
@@ -190,11 +207,7 @@ public class QuadCrateManager {
         final HologramManager manager = this.crateManager.getHolograms();
 
         if (manager != null && this.crate.getHologram().isEnabled()) {
-            CrateLocation crateLocation = this.crateManager.getCrateLocation(this.spawnLocation);
-
-            if (crateLocation != null) {
-                manager.removeHologram(crateLocation.getID());
-            }
+            this.crateManager.getCrateLocation(this.spawnLocation).ifPresent(crateLocation -> manager.removeHologram(crateLocation.getID()));
         }
 
         // Shove other players away from the player opening the crate.
@@ -212,7 +225,9 @@ public class QuadCrateManager {
 
         // This holds the quad crate's spawned chests.
         for (final Location loc : this.crateLocations) {
-            if (this.crateLocations.contains(loc)) this.quadCrateChests.put(loc.clone(), loc.getBlock().getState());
+            if (this.crateLocations.contains(loc)) {
+                this.quadCrateChests.put(loc.clone(), loc.getBlock().getState());
+            }
         }
 
         // Paste the structure in.
@@ -237,11 +252,11 @@ public class QuadCrateManager {
                 } else {
                     crate.playSound(player, player.getLocation(), "cycle-sound", "block.stone.step", Sound.Source.MASTER);
 
-                    Block chest = crateLocations.get(crateNumber).getBlock();
+                    Block chest = crateLocations.get(this.crateNumber).getBlock();
 
                     chest.setType(Material.CHEST);
 
-                    ChestManager.rotateChest(chest, crateNumber);
+                    ChestManager.rotateChest(chest, this.crateNumber);
 
                     if (this.crateNumber == 3) { // Last crate has spawned.
                         crateManager.endQuadCrate(player); // Cancelled when method is called.
@@ -257,16 +272,18 @@ public class QuadCrateManager {
             }
         }.runAtFixedRate(0,1));
 
+        final int timer = this.crate.getQuadCrateTimer();
+
         this.crateManager.addCrateTask(this.player, new FoliaScheduler(this.plugin, null, this.player) {
             @Override
             public void run() {
                 endCrate(true);
 
-                Messages.out_of_time.sendMessage(player, "{crate}", crate.getCrateName());
+                Message.out_of_time.sendMessage(player, "{crate}", crate.getCrateName());
 
                 crate.playSound(player, player.getLocation(), "stop-sound", "entity.player.levelup", Sound.Source.MASTER);
             }
-        }.runDelayed(ConfigManager.getConfig().getProperty(ConfigKeys.quad_crate_timer) * 20));
+        }.runDelayed(timer <= 0 ? 300 * 20L : timer * 20L));
     }
 
     /**
@@ -277,14 +294,12 @@ public class QuadCrateManager {
             @Override
             public void run() {
                 // Update spawned crate block states that remove them.
-                crateLocations.forEach(location -> {
-                    new FoliaScheduler(plugin, location) {
-                        @Override
-                        public void run() {
-                            quadCrateChests.get(location).update(true, false);
-                        }
-                    }.runNow();
-                });
+                crateLocations.forEach(location -> new FoliaScheduler(plugin, location) {
+                    @Override
+                    public void run() {
+                        quadCrateChests.get(location).update(true, false);
+                    }
+                }.runNow());
 
                 // Remove displayed rewards.
                 for (final Entity entity : displayedRewards) {
@@ -308,30 +323,15 @@ public class QuadCrateManager {
                 }.runNow();
 
                 // Restore the old blocks.
-                oldBlocks.keySet().forEach(location -> {
-                    new FoliaScheduler(plugin, location) {
-                        @Override
-                        public void run() {
-                            oldBlocks.get(location).update(true, false);
-                        }
-                    }.runNow();
-                });
-
-                final HologramManager manager = crateManager.getHolograms();
-
-                if (manager != null && crate.getHologram().isEnabled()) {
-                    CrateLocation crateLocation = crateManager.getCrateLocation(spawnLocation);
-
-                    if (crateLocation != null) {
-                        manager.createHologram(spawnLocation, crate, crateLocation.getID());
+                oldBlocks.keySet().forEach(location -> new FoliaScheduler(plugin, location) {
+                    @Override
+                    public void run() {
+                        oldBlocks.get(location).update(true, false);
                     }
-                }
+                }.runNow());
 
                 // End the crate.
-                crateManager.endCrate(player);
-
-                // Remove the player from the list saying they are opening a crate.
-                crateManager.removePlayerFromOpeningList(player);
+                crateManager.endCrate(crate, player, spawnLocation);
 
                 // Remove the "instance" from the crate sessions.
                 crateManager.removeQuadSession(instance);

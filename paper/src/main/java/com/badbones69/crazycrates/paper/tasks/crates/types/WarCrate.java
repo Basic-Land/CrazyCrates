@@ -1,14 +1,15 @@
 package com.badbones69.crazycrates.paper.tasks.crates.types;
 
 import com.badbones69.crazycrates.paper.api.objects.Crate;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import net.kyori.adventure.sound.Sound;
-import org.bukkit.Material;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ItemType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
@@ -21,10 +22,10 @@ import java.util.UUID;
 
 public class WarCrate extends CrateBuilder {
 
-    private final Map<Material, String> colorCodes = new HashMap<>();
+    private final Map<ItemType, String> colorCodes = new HashMap<>();
 
-    public WarCrate(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        super(crate, player, size);
+    public WarCrate(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size) {
+        super(crate, player, location, size);
     }
 
     private final Inventory inventory = getInventory();
@@ -33,24 +34,17 @@ public class WarCrate extends CrateBuilder {
     private final Crate crate = getCrate();
 
     @Override
-    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, @Nullable final EventType eventType) {
-        // Crate event failed, so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
-            return;
-        }
-
+    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, @Nullable final EventType eventType) {
         final String fileName = this.crate.getFileName();
 
-        final boolean keyCheck = this.userManager.takeKeys(this.uuid, fileName, type, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, checkHand);
+        // Crate event failed, so we return.
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType, event -> {
+            if (!this.userManager.takeKeys(this.uuid, fileName, type, amount, checkHand)) {
+                this.crateManager.endCrate(this.crate, this.player);
 
-        if (!keyCheck) {
-            // Remove from an opening list.
-            this.crateManager.removePlayerFromOpeningList(this.player);
-
-            // Remove closer/picker
-            this.crateManager.removeCloser(this.player);
-            this.crateManager.removePicker(this.player);
-
+                event.setCancelled(true);
+            }
+        })) {
             return;
         }
 
@@ -95,7 +89,7 @@ public class WarCrate extends CrateBuilder {
     }
 
     private void setRandomPrizes() {
-        if (!this.crateManager.isInOpeningList(this.player) && !(this.inventory.getHolder(false) instanceof CratePrizeMenu)) return;
+        if (!this.cacheManager.hasOpeningCrate(this.uuid) && !(this.inventory.getHolder(false) instanceof CratePrizeMenu)) return;
 
         for (int index = 0; index < 9; index++) {
             setItem(index, this.crate.pickPrize(this.player).getDisplayItem(this.player, this.crate));
@@ -103,14 +97,14 @@ public class WarCrate extends CrateBuilder {
     }
 
     private void setRandomGlass() {
-        final Player player = getPlayer();
-
-        if (!this.crateManager.isInOpeningList(player) && !(this.inventory.getHolder(false) instanceof CratePrizeMenu)) return;
+        if (!this.cacheManager.hasOpeningCrate(this.uuid) && !(this.inventory.getHolder(false) instanceof CratePrizeMenu)) return;
 
         if (this.colorCodes.isEmpty()) getColorCode();
 
-        final LegacyItemBuilder builder = MiscUtils.getRandomPaneColor();
-        builder.setDisplayName("<" + this.colorCodes.get(builder.getType()) + "><bold>???</bold>");
+        final ItemBuilder builder = MiscUtils.getRandomPaneColor();
+
+        builder.withDisplayName("<" + this.colorCodes.get(builder.getType()) + "><bold>???</bold>");
+
         final ItemStack item = builder.asItemStack();
 
         for (int index = 0; index < 9; index++) {
@@ -119,21 +113,21 @@ public class WarCrate extends CrateBuilder {
     }
 
     private void getColorCode() {
-        this.colorCodes.put(Material.WHITE_STAINED_GLASS_PANE, "white");
-        this.colorCodes.put(Material.ORANGE_STAINED_GLASS_PANE, "gold");
-        this.colorCodes.put(Material.MAGENTA_STAINED_GLASS_PANE, "light_purple");
-        this.colorCodes.put(Material.LIGHT_BLUE_STAINED_GLASS_PANE, "dark_aqua");
-        this.colorCodes.put(Material.YELLOW_STAINED_GLASS_PANE, "yellow");
-        this.colorCodes.put(Material.LIME_STAINED_GLASS_PANE, "green");
-        this.colorCodes.put(Material.PINK_STAINED_GLASS_PANE, "red");
-        this.colorCodes.put(Material.GRAY_STAINED_GLASS_PANE, "dark_gray");
-        this.colorCodes.put(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "gray");
-        this.colorCodes.put(Material.CYAN_STAINED_GLASS_PANE, "aqua");
-        this.colorCodes.put(Material.PURPLE_STAINED_GLASS_PANE, "dark_purple");
-        this.colorCodes.put(Material.BLUE_STAINED_GLASS_PANE, "dark_blue");
-        this.colorCodes.put(Material.BROWN_STAINED_GLASS_PANE, "gold");
-        this.colorCodes.put(Material.GREEN_STAINED_GLASS_PANE, "green");
-        this.colorCodes.put(Material.RED_STAINED_GLASS_PANE, "dark_red");
-        this.colorCodes.put(Material.BLACK_STAINED_GLASS_PANE, "black");
+        this.colorCodes.put(ItemType.WHITE_STAINED_GLASS_PANE, "white");
+        this.colorCodes.put(ItemType.ORANGE_STAINED_GLASS_PANE, "gold");
+        this.colorCodes.put(ItemType.MAGENTA_STAINED_GLASS_PANE, "light_purple");
+        this.colorCodes.put(ItemType.LIGHT_BLUE_STAINED_GLASS_PANE, "dark_aqua");
+        this.colorCodes.put(ItemType.YELLOW_STAINED_GLASS_PANE, "yellow");
+        this.colorCodes.put(ItemType.LIME_STAINED_GLASS_PANE, "green");
+        this.colorCodes.put(ItemType.PINK_STAINED_GLASS_PANE, "red");
+        this.colorCodes.put(ItemType.GRAY_STAINED_GLASS_PANE, "dark_gray");
+        this.colorCodes.put(ItemType.LIGHT_GRAY_STAINED_GLASS_PANE, "gray");
+        this.colorCodes.put(ItemType.CYAN_STAINED_GLASS_PANE, "aqua");
+        this.colorCodes.put(ItemType.PURPLE_STAINED_GLASS_PANE, "dark_purple");
+        this.colorCodes.put(ItemType.BLUE_STAINED_GLASS_PANE, "dark_blue");
+        this.colorCodes.put(ItemType.BROWN_STAINED_GLASS_PANE, "gold");
+        this.colorCodes.put(ItemType.GREEN_STAINED_GLASS_PANE, "green");
+        this.colorCodes.put(ItemType.RED_STAINED_GLASS_PANE, "dark_red");
+        this.colorCodes.put(ItemType.BLACK_STAINED_GLASS_PANE, "black");
     }
 }

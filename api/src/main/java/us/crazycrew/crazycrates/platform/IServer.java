@@ -11,9 +11,10 @@ import java.util.List;
  * A class containing available methods to use.
  *
  * @author Ryder Belserion
- * @version 0.7.0
+ * @version 1.0.0
  * @since 0.5.0
  */
+@Deprecated(since = "1.0.0", forRemoval = true)
 public interface IServer {
 
     /**
@@ -98,13 +99,5 @@ public interface IServer {
      * @since 0.9.0
      */
     @NotNull KeyManager getKeyManager();
-
-    /**
-     * Gets available config options in a friendly way.
-     *
-     * @return {@link ISettings}
-     * @since 0.5.0
-     */
-    @NotNull ISettings getSettings();
 
 }

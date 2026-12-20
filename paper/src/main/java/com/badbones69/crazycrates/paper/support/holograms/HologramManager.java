@@ -2,14 +2,16 @@ package com.badbones69.crazycrates.paper.support.holograms;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
+import com.ryderbelserion.fusion.paper.FusionPaper;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
-import java.util.UUID;
 
 public abstract class HologramManager {
 
     protected CrazyCrates plugin = CrazyCrates.getPlugin();
+
+    protected FusionPaper fusion = this.plugin.getPlatform().getFusion();
 
     protected String name = this.plugin.getName().toLowerCase();
     
@@ -23,12 +25,8 @@ public abstract class HologramManager {
 
     public abstract String getName();
 
-    protected @NotNull final String name() {
-        return this.name + "-" + UUID.randomUUID();
-    }
-
     protected @NotNull final String name(final String id) {
-        return this.name + "-" + id;
+        return "%s_%s".formatted(this.name, id);
     }
 
     protected @NotNull final Vector getVector(@NotNull final Crate crate) {

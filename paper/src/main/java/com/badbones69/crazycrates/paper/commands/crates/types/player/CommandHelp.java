@@ -1,7 +1,8 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.player;
 
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.GuiKeys;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateMainMenu;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
 import dev.triumphteam.cmd.bukkit.annotation.Permission;
 import dev.triumphteam.cmd.core.annotations.Command;
@@ -9,7 +10,6 @@ import dev.triumphteam.cmd.core.annotations.Syntax;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionDefault;
-import com.badbones69.common.config.impl.ConfigKeys;
 
 public class CommandHelp extends BaseCommand {
 
@@ -17,11 +17,11 @@ public class CommandHelp extends BaseCommand {
     @Permission("crazycrates.gui")
     @Syntax("/crazycrates")
     public void gui(Player player) {
-        if (this.config.getProperty(ConfigKeys.enable_crate_menu)) {
+        if (this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) {
             new CrateMainMenu(
                     player,
-                    this.config.getProperty(ConfigKeys.inventory_name),
-                    this.config.getProperty(ConfigKeys.inventory_rows)
+                    this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_name),
+                    this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_rows)
             ).open();
 
             return;
@@ -35,13 +35,11 @@ public class CommandHelp extends BaseCommand {
     @Syntax("/crazycrates help")
     public void help(CommandSender sender) {
         if (sender.hasPermission("crazycrates.admin")) {
-            // this has to use sendRichMessage as it is a list.
-            Messages.admin_help.sendRichMessage(sender);
+            Message.command_admin_help.sendMessage(sender);
 
             return;
         }
 
-        // this has to use sendRichMessage as it is a list.
-        Messages.help.sendRichMessage(sender);
+        Message.command_help.sendMessage(sender);
     }
 }

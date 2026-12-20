@@ -33,7 +33,9 @@ public enum Plugins {
 
     placeholder_api("PlaceholderAPI"),
 
-    luckperms("LuckPerms");
+    luckperms("LuckPerms"),
+
+    excellent_crates("ExcellentCrates");
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
@@ -45,6 +47,18 @@ public enum Plugins {
 
     Plugins(@NotNull final String name) {
         this.name = name;
+    }
+
+    public final boolean isClassPresent(final String name) {
+        boolean isClassPresent = false;
+
+        try {
+            Class.forName(name);
+
+            isClassPresent = true;
+        } catch (final Exception _) {}
+
+        return isClassPresent;
     }
 
     public final boolean isEnabled() {

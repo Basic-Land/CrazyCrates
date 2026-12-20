@@ -1,10 +1,13 @@
 package com.badbones69.crazycrates.paper.listeners.crates.types;
 
+import us.crazycrew.crazycrates.api.enums.messages.Message;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
-import com.badbones69.crazycrates.paper.utils.ItemUtils;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.badbones69.crazycrates.paper.utils.ItemUtil;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.paper.FusionPaper;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
 import net.kyori.adventure.sound.Sound;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.Location;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -17,7 +20,6 @@ import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.SessionMan
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.ChestManager;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
@@ -39,7 +41,9 @@ public class QuadCrateListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    private final ComponentLogger logger = this.plugin.getComponentLogger();
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final FusionPaper fusion = this.platform.getFusion();
 
     private final SessionManager sessionManager = new SessionManager();
 
@@ -85,7 +89,7 @@ public class QuadCrateListener implements Listener {
             display.editPersistentDataContainer(container -> container.set(ItemKeys.crate_prize.getNamespacedKey(), PersistentDataType.STRING, "1"));
 
             // Convert the item stack to item builder.
-            final ItemStack itemStack = ItemUtils.convertItemStack(display).asItemStack();
+            final ItemStack itemStack = ItemUtil.convertItemStack(display).asItemStack();
 
             final Location location = block.getLocation();
 
@@ -100,10 +104,7 @@ public class QuadCrateListener implements Listener {
                         final String crateName = prize.getCrateName();
                         final String prizeName = prize.getPrizeName();
 
-                        List.of(
-                                "A prize could not be given due to an invalid display item for this prize.",
-                                "Crate: %s Prize: %s"
-                        ).forEach(line -> logger.warn(String.format(line, crateName, prizeName), exception));
+                        fusion.log(Level.WARNING, "A prize could not be given due to an invalid display item for this prize. Crate: %s Prize: %s", exception, crateName, prizeName);
 
                         cancel();
 
@@ -186,7 +187,7 @@ public class QuadCrateListener implements Listener {
 
             final Crate crate = session.getCrate();
 
-            Messages.no_commands_while_in_crate.sendMessage(player, Map.of(
+            Message.no_command_in_crate.sendMessage(player, Map.of(
                     "{crate}", crate.getCrateName(),
                     "{player}", player.getName()
             ));
@@ -204,7 +205,7 @@ public class QuadCrateListener implements Listener {
 
             final Crate crate = session.getCrate();
 
-            Messages.no_teleporting.sendMessage(player, Map.of(
+            Message.no_teleporting_in_crate.sendMessage(player, Map.of(
                     "{crate}", crate.getCrateName(),
                     "{player}", player.getName()
             ));

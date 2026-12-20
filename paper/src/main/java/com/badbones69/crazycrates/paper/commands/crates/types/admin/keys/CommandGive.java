@@ -1,12 +1,12 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.admin.keys;
 
-import com.badbones69.crazycrates.paper.api.enums.Messages;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.api.enums.Permissions;
 import com.badbones69.crazycrates.paper.api.events.PlayerReceiveKeyEvent;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
-import com.badbones69.crazycrates.paper.api.PlayerBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.PlayerBuilder;
 import dev.triumphteam.cmd.bukkit.annotation.Permission;
 import dev.triumphteam.cmd.core.annotations.*;
 import dev.triumphteam.cmd.core.argument.keyed.Flags;
@@ -27,13 +27,7 @@ public class CommandGive extends BaseCommand {
         final boolean isSilent = flags.hasFlag("s");
 
         if (crateName == null || crateName.isBlank()) {
-            Messages.cannot_be_empty.sendMessage(sender, "{value}", "crate name");
-
-            return;
-        }
-
-        if (amount <= 0) {
-            Messages.not_a_number.sendMessage(sender, "{number}", String.valueOf(amount));
+            Message.cannot_be_empty.sendMessage(sender, "{value}", "crate name");
 
             return;
         }
@@ -41,27 +35,21 @@ public class CommandGive extends BaseCommand {
         final Crate crate = getCrate(sender, crateName, false);
 
         if (crate == null || crate.getCrateType() == CrateType.menu) {
-            Messages.not_a_crate.sendMessage(sender, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(sender, "{crate}", crateName);
 
             return;
         }
 
         final KeyType keyType = getKeyType(type);
 
-        if (target.getPlayer() != null) {
-            addKey(sender, target.getPlayer(), crate, keyType, amount, isSilent);
-
-            return;
-        }
-
-        addKey(sender, target.getOfflinePlayer(), crate, keyType, amount, isSilent);
+        target.getPlayer().ifPresentOrElse(player -> addKey(sender, player, crate, keyType, amount, isSilent), () -> target.getOfflinePlayer().ifPresent(player -> addKey(sender, player, crate, keyType, amount, isSilent)));
     }
 
     @Command("give-random")
     @Flag(flag = "s", longFlag = "silent")
     @Permission(value = "crazycrates.giverandomkey", def = PermissionDefault.OP)
     @Syntax("/crazycrates give-random <key_type> <crate_name> <amount> <player_name> [-s/--silent]")
-    public void random(CommandSender sender, @Suggestion("keys") String type, @Suggestion("numbers") int amount, @Suggestion("players") PlayerBuilder target, Flags flags) {
+    public void random(CommandSender sender, @Suggestion("keys") String type, @Suggestion("numbers") int amount, @Suggestion("players") final PlayerBuilder target, Flags flags) {
         give(sender, type, this.crateManager.getUsableCrates().get((int) MiscUtils.pickNumber(0, (this.crateManager.getUsableCrates().size() - 2))).getFileName(), amount, target, flags);
     }
 
@@ -73,13 +61,7 @@ public class CommandGive extends BaseCommand {
         final boolean isSilent = flags.hasFlag("s");
 
         if (crateName.isEmpty()) {
-            Messages.not_a_crate.sendMessage(sender, "{crate}", crateName);
-
-            return;
-        }
-
-        if (amount <= 0) {
-            Messages.not_a_number.sendMessage(sender, "{amount}", String.valueOf(amount));
+            Message.not_a_crate.sendMessage(sender, "{crate}", crateName);
 
             return;
         }
@@ -87,14 +69,14 @@ public class CommandGive extends BaseCommand {
         final Crate crate = getCrate(sender, crateName, false);
 
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(sender, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(sender, "{crate}", crateName);
 
             return;
         }
 
         final KeyType keyType = getKeyType(type);
 
-        Messages.given_everyone_keys.sendMessage(sender, Map.of(
+        Message.command_gave_everyone_keys.sendMessage(sender, Map.of(
                 "{keytype}", keyType.getFriendlyName(),
                 "{amount}", String.valueOf(amount),
                 "{key}", crate.getKeyName()

@@ -1,57 +1,52 @@
+![CrazyCrates](https://raw.githubusercontent.com/Crazy-Crew/Branding/main/repositories/crazycrates/banner/webp/banner.webp)
+
 <center><div align="center">
 
-![CrazyCrates](https://raw.githubusercontent.com/Crazy-Crew/Branding/main/crazycrates/banner/webp/banner.webp)
-
-[![][build-shield]][build-url]
 [![][discord-shield]][discord-url]
+[![][codefactor-shield]][codefactor-url]
 [![][contributors-shield]][contributors-url]
 [![][forks-shield]][forks-url]
 [![][stars-shield]][stars-url]
 [![][issues-shield]][issues-url]
 [![][license-shield]][license-url]
-[![][codefactor-shield]][codefactor-url]
+
+### Useful Links
+**Documentation**<br>
+https://docs.crazycrew.us/mods/crazycrates/<br>
+**Commands & Permissions**<br>
+https://docs.crazycrew.us/mods/crazycrates/reference/commands/<br>
+**API Documentation**<br>
+[CrazyCrates API](https://docs.crazycrew.us/mods/crazycrates/dev/)<br>
+**Buy me a coffee**<br>
+Do you enjoy using CrazyCrates and would like to feed my addictions?<br>
+Become a supporter @ [Kofi](https://ko-fi.com/ryderbelserion)<br>
 
 </div></center>
 
-CrazyCrates is a crates plugin for Paper based servers that lets you add unlimited crates. It allows you to bring something to the server to spice up your economy and to give your players something to brag about.
+![Features Banner](https://raw.githubusercontent.com/Crazy-Crew/Branding/main/repositories/crazycrates/banner/webp/features-1250.webp)<br>
+- Create infinite crates with endless prizes for your players to brag about.
+- Players can re-roll prizes with a limitation configured by permissions if they don't like their prize.
+- All crate and key actions are logged to file, and console.
+- Players who are not online can also receive or have keys taken from them.
+- Custom textures using plugins like Nexo, ItemsAdder, or CraftEngine.
+- Custom sounds from resource packs with volume and pitch control.
+- Virtual and Physical Key support.
+- 11 crate types to choose from with each their own speciality.
+- *and much more! I can't list everything.*
 
-## Building
-CrazyCrates requires gradle 8.12 to build the plugin.
+![Support Banner](https://raw.githubusercontent.com/Crazy-Crew/Branding/main/repositories/crazycrates/banner/webp/support-1250.webp)</div></center><br>
+Submit feedback or issues here via [github issues](https://github.com/Crazy-Crew/CrazyCrates/issues), or visit our discord in the channel [#crazy-crates](https://discord.com/channels/182615261403283459/196107841449361408) to share your wonderful thoughts!
 
-### Requirements
-* Java 21 JDK or newer
-* Knowledge of Git
+### Support Checklist
+- Describe your issue in detail as best as you can.
+- Screenshot, or include output of server version. (/version)
+- Include the version of the plugin you are running. (found in the versions tab, or via /crazycrates version)
+- Upload any errors and relevant files through https://mclo.gs/ and copy the link to send to us.
 
-### Compiling from source
-```sh
-git clone https://github.com/Crazy-Crew/CrazyCrates.git
-cd CrazyCrates
-./gradlew assemble
-```
-You'll find the jar in the `jars` folder.
+### Plugin Statistics
+[![bStats Graph Data](https://bstats.org/signatures/bukkit/CrazyCrates.svg)](https://bstats.org/plugin/bukkit/CrazyCrates)
 
-### Contributing
-#### Pull Requests
-If you have made any changes or improvements which you think could be beneficial to others, please make a pull request, so that the plugin can be improved for everyone using it. (we especially like bug fixes \o/).
-
-##### A list of pointers when editing existing classes
-* Copy the style of code in the class you are editing.
-* No extra lines at the end of files.
-* No extra lines between imports.
-* No wildcard imports.
-
-#### Project Structure
-The project has been separated into multiple modules for preemptively supporting other platforms.
-* Api Module - This module is the API used by other plugins that wish to properly integrate with our plugin, and receive data from CrazyCrates for use in their own plugins. No implementation details are in this module.
-* Core Module - This module handles a small portion of the implementation for CrazyCrates, mainly the configuration files. and independent enums or utilities.
-  * The module does not yet handle implementation details for each platform.
-* Paper Module - This module currently is what provides the implementation for the `API Module`, I have not written an exact abstract module to sit between, and reduce more duplicated code between platforms.
-  * Pull Requests that attempt to implement the remaining work of an abstract layer for multi-platform support will likely be ignored, I would like to handle that when the time comes.
-
-#### License
-CrazyCrates is a proud user of the MIT license, You can take a little peak at [LICENSE](https://github.com/Crazy-Crew/CrazyCrates/blob/master/LICENSE)
-
-[contributors-shield]: https://img.shields.io/github/contributors/Crazy-Crew/CrazyCrates.svg?style=flat&logo=appveyor
+[contributors-shield]: https://img.shields.io/github/contributors-anon/Crazy-Crew/CrazyCrates.svg?style=flat&logo=appveyor
 [contributors-url]: https://github.com/Crazy-Crew/CrazyCrates/graphs/contributors
 [forks-shield]: https://img.shields.io/github/forks/Crazy-Crew/CrazyCrates.svg?style=flat&logo=appveyor
 [forks-url]: https://github.com/Crazy-Crew/CrazyCrates/network/members
@@ -61,9 +56,7 @@ CrazyCrates is a proud user of the MIT license, You can take a little peak at [L
 [issues-url]: https://github.com/Crazy-Crew/CrazyCrates/issues
 [license-shield]: https://img.shields.io/github/license/Crazy-Crew/CrazyCrates.svg?style=flat&logo=appveyor
 [license-url]: https://github.com/Crazy-Crew/CrazyCrates/blob/main/LICENSE
-[build-shield]: https://ci.crazycrew.us/job/CrazyCrates//badge/icon
-[build-url]: https://ci.crazycrew.us/job/CrazyCrates
-[discord-shield]: https://img.shields.io/discord/182615261403283459.svg?label=discord&logo=discord
+[discord-shield]: https://img.shields.io/discord/182615261403283459.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2
 [discord-url]: https://discord.gg/badbones-s-live-chat-182615261403283459
-[codefactor-shield]: https://www.codefactor.io/repository/github/crazy-crew/crazycrates/badge
-[codefactor-url]: https://www.codefactor.io/repository/github/crazy-crew/crazycrates
+[codefactor-shield]: https://www.codefactor.io/repository/github/crazy-crew/CrazyCrates/badge
+[codefactor-url]: https://www.codefactor.io/repository/github/crazy-crew/CrazyCrates

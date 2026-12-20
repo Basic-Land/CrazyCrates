@@ -1,7 +1,10 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.admin.keys;
 
+import com.badbones69.crazycrates.paper.cache.enums.ActiveStatus;
+import com.badbones69.crazycrates.paper.cache.objects.ActiveCrate;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.objects.Tier;
@@ -10,6 +13,7 @@ import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.tasks.crates.other.CosmicCrateManager;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
+import com.ryderbelserion.fusion.core.api.enums.Level;
 import dev.triumphteam.cmd.bukkit.annotation.Permission;
 import dev.triumphteam.cmd.core.annotations.ArgName;
 import dev.triumphteam.cmd.core.annotations.Command;
@@ -24,7 +28,6 @@ import org.bukkit.permissions.PermissionDefault;
 import org.jetbrains.annotations.Nullable;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
-import com.badbones69.common.config.impl.ConfigKeys;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,20 +37,20 @@ public class CommandOpen extends BaseCommand {
 
     private boolean isCancelled(final Player player, final String crateName) {
         if (crateName == null || crateName.isBlank()) {
-            Messages.cannot_be_empty.sendMessage(player, "{value}", "crate name");
+            Message.cannot_be_empty.sendMessage(player, "{value}", "crate name");
 
             return true;
         }
 
         // Check if player is in opening list first.
-        if (this.crateManager.isInOpeningList(player)) {
-            Messages.already_opening_crate.sendMessage(player, "{crate}", crateName);
+        if (this.cacheManager.hasOpeningCrate(player.getUniqueId())) {
+            Message.crate_already_opened.sendMessage(player, "{crate}", crateName);
 
             return true;
         }
 
         if (MiscUtils.isInventoryFull(player)) {
-            Messages.inventory_not_empty.sendMessage(player, "{crate}", crateName);
+            Message.inventory_not_empty.sendMessage(player, "{crate}", crateName);
 
             return true;
         }
@@ -66,7 +69,7 @@ public class CommandOpen extends BaseCommand {
 
         // If crate is null, return.
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(player, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(player, "{crate}", crateName);
 
             return;
         }
@@ -74,9 +77,9 @@ public class CommandOpen extends BaseCommand {
         final CrateType crateType = crate.getCrateType();
 
         if (crateType == CrateType.menu) {
-            Messages.internal_error.sendMessage(player);
+            Message.internal_error.sendMessage(player);
 
-            if (MiscUtils.isLogging()) this.logger.error("An error has occurred: The crate type is Menu for the crate named {}", crateName);
+            this.fusion.log(Level.ERROR, "An error has occurred: The crate type is Menu for the crate named %s.", crateName);
 
             return;
         }
@@ -86,7 +89,7 @@ public class CommandOpen extends BaseCommand {
 
         // Prevent it from working with these crate types.
         if (crateType == CrateType.crate_on_the_go || crateType == CrateType.quick_crate || crateType == CrateType.fire_cracker || crateType == CrateType.quad_crate) {
-            Messages.cant_be_a_virtual_crate.sendMessage(player, Map.of(
+            Message.not_physical_crate.sendMessage(player, Map.of(
                     "{cratetype}", crateType.getName(),
                     "{crate}", fancyName
             ));
@@ -96,15 +99,18 @@ public class CommandOpen extends BaseCommand {
 
         final KeyType keyType = getKeyType(type);
 
-        final boolean hasKey = this.config.getProperty(ConfigKeys.virtual_accepts_physical_keys) && keyType == KeyType.physical_key ? this.userManager.getTotalKeys(player.getUniqueId(), fileName) >= 1 : this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1;
+        final boolean hasKey = this.pluginConfig.getProperty(CrateKeys.virtual_accepts_physical_keys) && keyType == KeyType.physical_key ? this.userManager.getTotalKeys(player.getUniqueId(), fileName) >= 1 : this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1;
 
         // If no key, run this.
         if (!hasKey) {
-            if (this.config.getProperty(ConfigKeys.need_key_sound_toggle)) {
-                player.playSound(Sound.sound(Key.key(this.config.getProperty(ConfigKeys.need_key_sound)), Sound.Source.MASTER, 1f, 1f));
+            if (crate.isPlaySound()) {
+                player.playSound(Sound.sound(Key.key(crate.getSound()), Sound.Source.MASTER, 1f, 1f));
             }
 
-            Messages.no_keys.sendMessage(player, Map.of("{key}", crate.getKeyName(), "{crate}", fancyName));
+            Message.no_keys.sendMessage(player, Map.of(
+                    "{key}", crate.getKeyName(),
+                    "{crate}", fancyName
+            ));
 
             return;
         }
@@ -125,7 +131,7 @@ public class CommandOpen extends BaseCommand {
 
         // If crate is null, return.
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(sender, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(sender, "{crate}", crateName);
 
             return;
         }
@@ -136,7 +142,10 @@ public class CommandOpen extends BaseCommand {
 
         // Prevent it from working with these crate types.
         if (crateType == CrateType.crate_on_the_go || crateType == CrateType.quick_crate || crateType == CrateType.fire_cracker || crateType == CrateType.quad_crate) {
-            Messages.cant_be_a_virtual_crate.sendMessage(sender, Map.of("{cratetype}", crateType.getName(), "{crate}", fancyName));
+            Message.not_physical_crate.sendMessage(sender, Map.of(
+                    "{cratetype}", crateType.getName(),
+                    "{crate}", fancyName
+            ));
 
             return;
         }
@@ -149,21 +158,27 @@ public class CommandOpen extends BaseCommand {
             return;
         }
 
-        final boolean hasKey = this.config.getProperty(ConfigKeys.virtual_accepts_physical_keys) && keyType == KeyType.physical_key ? this.userManager.getTotalKeys(player.getUniqueId(), fileName) >= 1 : this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1;
+        final boolean hasKey = this.pluginConfig.getProperty(CrateKeys.virtual_accepts_physical_keys) && keyType == KeyType.physical_key ? this.userManager.getTotalKeys(player.getUniqueId(), fileName) >= 1 : this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1;
 
         if (!hasKey) {
-            if (this.config.getProperty(ConfigKeys.need_key_sound_toggle)) {
-                player.playSound(Sound.sound(Key.key(this.config.getProperty(ConfigKeys.need_key_sound)), Sound.Source.MASTER, 1f, 1f));
+            if (crate.isPlaySound()) {
+                player.playSound(Sound.sound(Key.key(crate.getSound()), Sound.Source.MASTER, 1f, 1f));
             }
 
-            Messages.no_keys.sendMessage(sender, Map.of("{key}", crate.getKeyName(), "{crate}", fancyName));
+            Message.no_keys.sendMessage(sender, Map.of(
+                    "{key}", crate.getKeyName(),
+                    "{crate}", fancyName
+            ));
 
             return;
         }
 
         this.crateManager.openCrate(player, crate, keyType, player.getLocation(), true, false, EventType.event_crate_opened);
 
-        Messages.opened_a_crate.sendMessage(sender, Map.of("{player}", player.getName(), "{crate}", fancyName));
+        Message.command_opened_crate.sendMessage(sender, Map.of(
+                "{player}", player.getName(),
+                "{crate}", fancyName
+        ));
     }
 
 
@@ -179,7 +194,7 @@ public class CommandOpen extends BaseCommand {
 
         // If crate is null, return.
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(sender, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(sender, "{crate}", crateName);
 
             return;
         }
@@ -189,16 +204,20 @@ public class CommandOpen extends BaseCommand {
 
         // Prevent it from working with these crate types.
         if (crateType == CrateType.crate_on_the_go || crateType == CrateType.quick_crate || crateType == CrateType.fire_cracker || crateType == CrateType.quad_crate) {
-            Messages.cant_be_a_virtual_crate.sendMessage(sender, Map.of("{cratetype}", crateType.getName(), "{crate}", fancyName));
+            Message.not_physical_crate.sendMessage(sender, Map.of(
+                    "{cratetype}", crateType.getName(),
+                    "{crate}", fancyName
+            ));
 
             return;
         }
 
         this.crateManager.openCrate(player, crate, KeyType.free_key, player.getLocation(), true, false, EventType.event_crate_force_opened);
 
-        this.userManager.addOpenedCrate(player.getUniqueId(), crate.getFileName());
-
-        Messages.opened_a_crate.sendMessage(sender, Map.of("{player}", player.getName(), "{crate}", fancyName));
+        Message.command_opened_crate.sendMessage(sender, Map.of(
+                "{player}", player.getName(),
+                "{crate}", fancyName
+        ));
     }
 
     @Command("mass-open")
@@ -208,12 +227,18 @@ public class CommandOpen extends BaseCommand {
         // If the command is cancelled.
         if (isCancelled(player, crateName)) return;
 
+        if (amount <= 0) {
+            Message.not_a_number.sendMessage(player, "{amount}", String.valueOf(amount));
+
+            return;
+        }
+
         // Get the crate.
         final Crate crate = getCrate(player, crateName, false);
 
         // If crate is null, return.
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(player, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(player, "{crate}", crateName);
 
             return;
         }
@@ -226,10 +251,13 @@ public class CommandOpen extends BaseCommand {
         final KeyType keyType = getKeyType(type);
 
         int keys = keyType == KeyType.physical_key ? this.userManager.getPhysicalKeys(player.getUniqueId(), fileName) : this.userManager.getVirtualKeys(player.getUniqueId(), fileName);
-        int used = 0;
+        int currentAmount = 0; // amount of keys to use when rolling
 
         if (keys == 0) {
-            Messages.no_keys.sendMessage(player, Map.of("{crate}", fancyName, "{key}", keyName));
+            Message.no_keys.sendMessage(player, Map.of(
+                    "{crate}", fancyName,
+                    "{key}", keyName
+            ));
 
             return;
         }
@@ -237,7 +265,7 @@ public class CommandOpen extends BaseCommand {
         final int requiredKeys = crate.getRequiredKeys();
 
         if (crate.useRequiredKeys() && keys < requiredKeys) {
-            Messages.not_enough_keys.sendMessage(player, Map.of(
+            Message.not_enough_keys.sendMessage(player, Map.of(
                     "{required_amount}", String.valueOf(requiredKeys),
                     "{key_amount}", String.valueOf(requiredKeys),
                     "{amount}", String.valueOf(keys),
@@ -248,18 +276,49 @@ public class CommandOpen extends BaseCommand {
             return;
         }
 
-        this.crateManager.addPlayerToOpeningList(player, crate);
+        final ConfigurationSection configuration = crate.getSection();
 
-        for (;keys > 0; keys--) {
-            if (MiscUtils.isInventoryFull(player)) break;
+        for (;keys > 0; keys--) { // check keys first.
+            if (currentAmount >= crate.getMaxMassOpen()) break;
 
-            if (used >= amount) break;
+            if (currentAmount >= amount) break;
 
-            if (used >= crate.getMaxMassOpen()) break;
+            currentAmount++;
+        }
+
+        this.cacheManager.addActiveCrate(player.getUniqueId(), new ActiveCrate(
+                ActiveStatus.virtual_location,
+                player.getLocation(),
+                currentAmount,
+                crate
+        ));
+
+        final UUID uuid = player.getUniqueId();
+
+        if (!this.userManager.takeKeys(uuid, fileName, keyType, currentAmount, false)) { // take keys first.
+            // End the crate.
+            this.crateManager.endCrate(player);
+
+            return;
+        }
+
+        int keysRefund = 0;
+        int keysUsed = 0;
+
+        boolean isLoopBroken = false;
+        boolean isInventoryFull = false;
+
+        for (;currentAmount > 0; currentAmount--) {
+            if (MiscUtils.isInventoryFull(player)) {
+                isLoopBroken = true;
+                isInventoryFull = true;
+
+                break;
+            }
 
             switch (crateType) {
                 case casino -> {
-                    final ConfigurationSection section = crate.getFile().getConfigurationSection("Crate.random");
+                    final ConfigurationSection section = configuration.getConfigurationSection("random");
 
                     if (section != null) {
                         final boolean isRandom = section.getBoolean("toggle", false);
@@ -282,14 +341,17 @@ public class CommandOpen extends BaseCommand {
                             @Nullable final Tier row_tres = crate.getTier(section.getString("types.row-3", ""));
 
                             if (row_uno == null || row_dos == null || row_tres == null) {
-                                if (MiscUtils.isLogging()) {
+                                if (this.fusion.isVerbose()) {
                                     List.of(
                                             "One of your rows has a tier that doesn't exist supplied in " + fileName,
                                             "You can find this in your crate config, search for row-1, row-2, and row-3"
                                     ).forEach(this.logger::warn);
                                 }
 
-                                used--;
+                                currentAmount--;
+                                keysRefund++;
+
+                                isLoopBroken = true;
 
                                 break;
                             }
@@ -305,7 +367,10 @@ public class CommandOpen extends BaseCommand {
                     final List<Tier> tiers = crate.getTiers();
 
                     if (tiers.isEmpty()) {
-                        used--;
+                        currentAmount--;
+                        keysRefund++;
+
+                        isLoopBroken = true;
 
                         break;
                     }
@@ -340,25 +405,26 @@ public class CommandOpen extends BaseCommand {
                 }
             }
 
-            used++;
+            keysUsed++;
         }
 
-        final UUID uuid = player.getUniqueId();
+        if (isLoopBroken) {
+            final int newAmount = currentAmount+keysRefund;
 
-        this.userManager.addOpenedCrate(uuid, fileName, used);
+            if (isInventoryFull) {
+                this.userManager.addVirtualKeys(uuid, fileName, newAmount);
+            } else {
+                this.userManager.addKeys(uuid, fileName, keyType, newAmount);
+            }
+        }
+
+        this.userManager.addOpenedCrate(uuid, fileName, keysUsed);
 
         final String name = player.getName();
 
-        EventManager.logEvent(EventType.event_crate_opened, name, player, crate, keyType, used);
-        EventManager.logEvent(EventType.event_key_taken, name, player, crate, keyType, used);
+        EventManager.logEvent(EventType.event_crate_opened, name, player, crate, keyType, keysUsed);
+        EventManager.logEvent(EventType.event_key_taken, name, player, crate, keyType, keysUsed);
 
-        if (!this.userManager.takeKeys(uuid, fileName, keyType, used, false)) {
-            this.crateManager.removeCrateInUse(player);
-            this.crateManager.removePlayerFromOpeningList(player);
-
-            return;
-        }
-
-        this.crateManager.removePlayerFromOpeningList(player);
+        this.cacheManager.removeActiveCrate(uuid);
     }
 }

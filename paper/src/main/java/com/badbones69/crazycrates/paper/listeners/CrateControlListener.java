@@ -1,6 +1,9 @@
 package com.badbones69.crazycrates.paper.listeners;
 
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.managers.InventoryManager;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -11,12 +14,19 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
+import java.util.UUID;
 
 public class CrateControlListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final CrateManager crateManager = this.platform.getCrateManager();
+
+    private final CacheManager cacheManager = this.platform.getCacheManager();
+
+    private final InventoryManager inventoryManager = this.platform.getInventoryManager();
 
     @EventHandler
     public void onPistonPushCrate(BlockPistonExtendEvent event) {
@@ -51,11 +61,14 @@ public class CrateControlListener implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         final Player player = event.getPlayer();
+        final UUID uuid = player.getUniqueId();
 
-        if (this.crateManager.hasCrateTask(player)) this.crateManager.endCrate(player);
+        this.inventoryManager.removePreviewViewer(uuid);
 
-        if (this.crateManager.hasQuadCrateTask(player)) this.crateManager.endQuadCrate(player);
+        this.cacheManager.getActiveCrate(uuid).ifPresent(activeCrate -> {
+            final Crate crate = activeCrate.getCrate();
 
-        if (this.crateManager.isInOpeningList(player)) this.crateManager.removePlayerFromOpeningList(player);
+            this.crateManager.endCrate(crate, player);
+        });
     }
 }

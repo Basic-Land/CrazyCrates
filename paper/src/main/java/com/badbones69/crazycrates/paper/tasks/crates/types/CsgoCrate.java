@@ -1,19 +1,18 @@
 package com.badbones69.crazycrates.paper.tasks.crates.types;
 
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.builders.types.features.CrateSpinMenu;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
 import com.badbones69.crazycrates.paper.api.objects.gui.GuiSettings;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
-import com.ryderbelserion.fusion.paper.api.builders.items.ItemBuilder;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import net.kyori.adventure.sound.Sound;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -27,12 +26,12 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class CsgoCrate extends CrateBuilder {
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrateManager crateManager = this.platform.getCrateManager();
 
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
+    private final BukkitUserManager userManager = this.platform.getUserManager();
 
-    public CsgoCrate(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        super(crate, player, size);
+    public CsgoCrate(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size) {
+        super(crate, player, size, location);
     }
 
     private final Inventory inventory = getInventory();
@@ -41,20 +40,17 @@ public class CsgoCrate extends CrateBuilder {
     private final Crate crate = getCrate();
 
     @Override
-    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, @NotNull final EventType eventType) {
-        // Crate event failed, so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
-            return;
-        }
-
+    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, @NotNull final EventType eventType) {
         final String fileName = this.crate.getFileName();
 
-        final boolean keyCheck = this.userManager.takeKeys(this.uuid, fileName, type, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, checkHand);
+        // Crate event failed, so we return.
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType, event -> {
+            if (!this.userManager.takeKeys(this.uuid, fileName, type, amount, checkHand)) {
+                this.crateManager.endCrate(this.crate, this.player);
 
-        if (!keyCheck) {
-            // Remove from an opening list.
-            this.crateManager.removePlayerFromOpeningList(this.player);
-
+                event.setCancelled(true);
+            }
+        })) {
             return;
         }
 
@@ -101,11 +97,11 @@ public class CsgoCrate extends CrateBuilder {
                     if (this.time == 60) { // When done
                         playSound("stop-sound", Sound.Source.MASTER, "entity.player.levelup");
 
-                        crateManager.endCrate(player);
+                        crateManager.endCrate(crate, player);
 
-                        final String material = config.getProperty(ConfigKeys.crate_csgo_finished_material);
+                        final String material = crate.getCycleFinishedMaterial();
 
-                        final ItemStack itemStack = new LegacyItemBuilder(plugin).withType(material.isEmpty() ? Material.GRAY_STAINED_GLASS.getKey().getKey() : material).setDisplayName(" ").asItemStack();
+                        final ItemStack itemStack = ItemBuilder.from(material.isEmpty() ? Material.GRAY_STAINED_GLASS.getKey().getKey() : material).withDisplayName(" ").asItemStack();
 
                         setItem(4, itemStack);
                         setItem(22, itemStack);
@@ -130,7 +126,7 @@ public class CsgoCrate extends CrateBuilder {
                             PrizeManager.givePrize(player, crate, prize);
                         }
 
-                        crateManager.removePlayerFromOpeningList(player);
+                        cacheManager.removeActiveCrate(uuid);
 
                         new FoliaScheduler(plugin, null, player) {
                             @Override
@@ -151,10 +147,10 @@ public class CsgoCrate extends CrateBuilder {
     private void populate() {
         handleAnimation(true);
 
-        final String material = this.config.getProperty(ConfigKeys.crate_csgo_cycling_material);
+        final String material = this.crate.getCycleRollingMaterial();
 
         if (!material.isEmpty()) {
-            final ItemStack itemStack = new LegacyItemBuilder(this.plugin).withType(material).setDisplayName(" ").asItemStack();
+            final ItemStack itemStack = ItemBuilder.from(material).withDisplayName(" ").asItemStack();
 
             setItem(4, itemStack);
             setItem(22, itemStack);
@@ -211,7 +207,7 @@ public class CsgoCrate extends CrateBuilder {
     }
 
     private List<Integer> getBorder() {
-        final String material = this.config.getProperty(ConfigKeys.crate_csgo_cycling_material);
+        final String material = this.crate.getCycleRollingMaterial();
 
         if (!material.isEmpty()) {
             return Arrays.asList(0, 1, 2, 3, 5, 6, 7, 8, 18, 19, 20, 21, 23, 24, 25, 26);

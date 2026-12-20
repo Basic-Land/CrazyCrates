@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.listeners.items;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.events.CrateInteractEvent;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import org.bukkit.Location;
@@ -19,7 +20,9 @@ public class PaperInteractListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final CrateManager crateManager = this.platform.getCrateManager();
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onEditorClick(final PlayerInteractEvent event) {
@@ -39,28 +42,20 @@ public class PaperInteractListener implements Listener {
 
         switch (action) {
             case RIGHT_CLICK_BLOCK -> {
-                if (hasEditorCrate) {
-                    this.crateManager.addCrateByLocation(player, location);
-
+                if (hasEditorCrate && this.crateManager.addCrateByLocation(player, location, this.crateManager.getEditorCrate(player))) {
                     event.setCancelled(true);
                 }
             }
 
             case LEFT_CLICK_BLOCK -> {
-                if (hasEditorCrate) {
-                    this.crateManager.removeCrateByLocation(player, location, false);
-
+                if (hasEditorCrate && this.crateManager.removeCrateByLocation(player, location)) {
                     event.setCancelled(true);
 
                     return;
                 }
 
-                if (this.crateManager.isCrateLocation(location)) {
-                    if (player.isSneaking() && player.hasPermission("crazycrates.admin")) {
-                        this.crateManager.removeCrateByLocation(player, location, true);
-
-                        event.setCancelled(true);
-                    }
+                if (player.isSneaking() && player.hasPermission("crazycrates.admin") && this.crateManager.removeCrateByLocation(player, location)) {
+                    event.setCancelled(true);
                 }
             }
         }

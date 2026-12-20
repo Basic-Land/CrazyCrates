@@ -1,24 +1,24 @@
 package com.badbones69.crazycrates.paper.api.builders;
 
-import ch.jalu.configme.SettingsManager;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
-import com.badbones69.crazycrates.paper.api.objects.crates.CrateLocation;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.support.holograms.HologramManager;
 import com.badbones69.crazycrates.paper.tasks.menus.CratePrizeMenu;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Tier;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.other.CosmicCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.effects.SoundEffect;
 import com.google.common.base.Preconditions;
-import com.ryderbelserion.fusion.core.api.utils.AdvUtils;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.paper.FusionPaper;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
@@ -32,23 +32,36 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.events.CrateOpenEvent;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
 import java.util.List;
+import java.util.function.Consumer;
 
 public abstract class CrateBuilder extends FoliaScheduler {
 
     protected final CrazyCrates plugin = CrazyCrates.getPlugin();
 
+    protected final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    protected final ConfigManager configManager = this.platform.getConfigManager();
+
+    protected final PropertyManager pluginConfig = this.configManager.getConfig();
+
+    protected final FusionPaper fusion = this.platform.getFusion();
+
     protected final ComponentLogger logger = this.plugin.getComponentLogger();
 
-    protected final CrateManager crateManager = this.plugin.getCrateManager();
+    protected final CrateManager crateManager = this.platform.getCrateManager();
 
-    protected final BukkitUserManager userManager = this.plugin.getUserManager();
+    protected final CacheManager cacheManager = this.platform.getCacheManager();
+
+    protected final BukkitUserManager userManager = this.platform.getUserManager();
 
     private final InventoryBuilder builder;
     private final Inventory inventory;
@@ -65,13 +78,13 @@ public abstract class CrateBuilder extends FoliaScheduler {
      * @param size size of inventory
      * @param title inventory title
      */
-    public CrateBuilder(@NotNull final Crate crate, @NotNull final Player player, final int size, @NotNull final String title) {
+    public CrateBuilder(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size, @NotNull final String title) {
         super(CrazyCrates.getPlugin(), null, player);
 
         Preconditions.checkNotNull(crate, "Crate can't be null.");
         Preconditions.checkNotNull(player, "Player can't be null.");
 
-        this.location = player.getLocation();
+        this.location = location;
         this.player = player;
 
         this.crate = crate;
@@ -88,8 +101,8 @@ public abstract class CrateBuilder extends FoliaScheduler {
      * @param player player opening crate
      * @param size size of inventory
      */
-    public CrateBuilder(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        this(crate, player, size, "");
+    public CrateBuilder(@NotNull final Crate crate, @NotNull final Player player, final Location location, final int size) {
+        this(crate, player, location, size, "");
     }
 
     /**
@@ -159,21 +172,15 @@ public abstract class CrateBuilder extends FoliaScheduler {
      * @param eventType {@link EventType}
      * @param isSilent true or false
      */
-    public abstract void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final EventType eventType);
+    public abstract void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, final EventType eventType);
 
     public void displayItem(final Prize prize) {
-        final boolean showQuickCrateItem = ConfigManager.getConfig().getProperty(ConfigKeys.show_quickcrate_item);
-
         // Only related to the item above the crate.
-        if (showQuickCrateItem) {
+        if (this.pluginConfig.getProperty(CrateKeys.show_quickcrate_item)) {
             final HologramManager manager = this.crateManager.getHolograms();
 
             if (manager != null && this.crate.getHologram().isEnabled()) {
-                CrateLocation crateLocation = this.crateManager.getCrateLocation(this.location);
-
-                if (crateLocation != null) {
-                    manager.removeHologram(crateLocation.getID());
-                }
+                this.crateManager.getCrateLocation(this.location).ifPresent(crateLocation -> manager.removeHologram(crateLocation.getID()));
             }
 
             // Get the display item.
@@ -192,10 +199,7 @@ public abstract class CrateBuilder extends FoliaScheduler {
                         final String crateName = prize.getCrateName();
                         final String prizeName = prize.getPrizeName();
 
-                        List.of(
-                                "A prize could not be given due to an invalid display item for this prize.",
-                                "Crate: %s Prize: %s"
-                        ).forEach(line -> logger.warn(String.format(line, crateName, prizeName), exception));
+                        fusion.log(Level.WARNING, "A prize could not be given due to an invalid display item for this prize. Crate: %s, Prize: %s", exception, crateName, prizeName);
 
                         cancel();
 
@@ -203,7 +207,7 @@ public abstract class CrateBuilder extends FoliaScheduler {
                     }
 
                     reward.setVelocity(new Vector(0, 0.2, 0));
-                    reward.customName(AdvUtils.parse(prize.getPrizeName()));
+                    reward.customName(fusion.asComponent(player, prize.getPrizeName()));
                     reward.setCustomNameVisible(true);
                     reward.setCanMobPickup(false);
                     reward.setCanPlayerPickup(false);
@@ -297,8 +301,8 @@ public abstract class CrateBuilder extends FoliaScheduler {
     /**
      * @return file configuration of crate
      */
-    public final YamlConfiguration getFile() {
-        return this.crate.getFile();
+    public final ConfigurationSection getSection() {
+        return this.crate.getSection();
     }
 
     /**
@@ -343,7 +347,7 @@ public abstract class CrateBuilder extends FoliaScheduler {
      * @param lore lore of item
      */
     public void setItem(final int slot, @NotNull final ItemType itemType, @NotNull final String name, @NotNull final List<String> lore) {
-        this.inventory.setItem(slot, new LegacyItemBuilder(this.plugin, itemType).setPlayer(this.player).setDisplayName(name).setDisplayLore(lore).asItemStack());
+        this.inventory.setItem(slot, ItemBuilder.from(itemType).withDisplayName(name).withDisplayLore(lore).asItemStack(this.player));
     }
 
     /**
@@ -354,7 +358,7 @@ public abstract class CrateBuilder extends FoliaScheduler {
      * @param name name of item
      */
     public void setItem(final int slot, @NotNull final ItemType itemType, @NotNull final String name) {
-        this.inventory.setItem(slot, new LegacyItemBuilder(this.plugin, itemType).setPlayer(this.player).setDisplayName(name).asItemStack());
+        this.inventory.setItem(slot, ItemBuilder.from(itemType).withDisplayName(name).asItemStack(this.player));
     }
 
     /**
@@ -367,29 +371,42 @@ public abstract class CrateBuilder extends FoliaScheduler {
     }
 
     /**
-     * @return the itemstack
+     * @return the ItemStack
      */
     public @NotNull final ItemStack getRandomGlassPane() {
-        return MiscUtils.getRandomPaneColor().setDisplayName(" ").asItemStack();
+        return MiscUtils.getRandomPaneColor().withDisplayName(" ").asItemStack();
     }
-
-    protected final SettingsManager config = ConfigManager.getConfig();
 
     /**
      * Calls the crate open event and returns true/false if successful or not.
      *
-     * @param keyType virtual or physical key
+     * @param keyType   virtual or physical key
      * @param checkHand true or false
+     * @param amount the amount of times opened
      * @param eventType {@link EventType}
-     * @return true if cancelled otherwise false
+     * @return true if canceled otherwise false
      */
-    public final boolean isCrateEventValid(@NotNull final KeyType keyType, final boolean checkHand, final boolean isSilent, final EventType eventType) {
-        final CrateOpenEvent event = new CrateOpenEvent(this.player, this.crate, keyType, checkHand, this.crate.getFile(), isSilent, eventType);
+    public final boolean isCrateEventValid(
+            @NotNull final KeyType keyType,
+
+            final boolean checkHand,
+            final boolean isSilent,
+            final int amount,
+
+            final EventType eventType,
+
+            final Consumer<CrateOpenEvent> consumer
+    ) {
+        final CrateOpenEvent event = new CrateOpenEvent(this.player, this.location, this.crate, keyType, checkHand, this.crate.getSection(), isSilent, eventType, amount);
+
+        consumer.accept(event);
 
         event.callEvent();
 
-        if (event.isCancelled()) {
-            if (MiscUtils.isLogging()) {
+        final boolean isCancelled = event.isCancelled();
+
+        if (isCancelled) {
+            if (this.fusion.isVerbose()) {
                 final String fileName = this.crate.getFileName();
 
                 final String playerName = this.player.getName();
@@ -402,7 +419,17 @@ public abstract class CrateBuilder extends FoliaScheduler {
             }
         }
 
-        return event.isCancelled();
+        return isCancelled;
+    }
+
+    public final boolean isCrateEventValid(
+            @NotNull final KeyType keyType,
+            final boolean checkHand,
+            final boolean isSilent,
+            final int amount,
+            final EventType eventType
+    ) {
+        return isCrateEventValid(keyType, checkHand, isSilent, amount, eventType, _ -> {});
     }
 
     protected boolean isCancelled = false;
@@ -441,7 +468,7 @@ public abstract class CrateBuilder extends FoliaScheduler {
     public void playSound(@NotNull final String type, @NotNull final Sound.Source source, @NotNull final String fallback) {
         if (type.isEmpty() && fallback.isEmpty()) return;
 
-        ConfigurationSection section = getFile().getConfigurationSection("Crate.sound");
+        final ConfigurationSection section = getSection().getConfigurationSection("sound");
 
         if (section != null) {
             final SoundEffect sound = new SoundEffect(
@@ -457,19 +484,19 @@ public abstract class CrateBuilder extends FoliaScheduler {
 
     public final void populateTiers() {
         final CosmicCrateManager manager = (CosmicCrateManager) this.crate.getManager();
-        final LegacyItemBuilder itemBuilder = manager.getMysteryCrate().setPlayer(this.player);
+        final ItemBuilder itemBuilder = manager.getMysteryCrate();
 
-        for (int slot = 0; slot <= this.size; slot++) {
-            itemBuilder.addNamePlaceholder("%Slot%", String.valueOf(slot)).addLorePlaceholder("%Slot%", String.valueOf(slot));
-
-            itemBuilder.setAmount(slot);
-
+        for (int slot = 0; slot <= this.size-1; slot++) {
             final Tier tier = PrizeManager.getTier(this.crate);
 
             if (tier != null) {
+                itemBuilder.addPlaceholder("%Slot%", String.valueOf(slot)).setAmount(slot);
+
+                final Inventory inventory = getInventory();
+
                 this.crateManager.addTier(this.player, slot, tier);
 
-                getInventory().setItem(getInventory().firstEmpty(), itemBuilder.asItemStack());
+                inventory.setItem(inventory.firstEmpty(), itemBuilder.asItemStack(this.player));
             }
         }
     }

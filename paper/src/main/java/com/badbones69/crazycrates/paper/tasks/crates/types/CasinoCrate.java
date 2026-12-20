@@ -7,15 +7,16 @@ import com.badbones69.crazycrates.paper.api.objects.Tier;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kyori.adventure.sound.Sound;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.bukkit.configuration.ConfigurationSection;
-import org.jetbrains.annotations.Nullable;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
 import java.util.List;
 import java.util.UUID;
@@ -23,8 +24,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class CasinoCrate extends CrateBuilder {
 
-    public CasinoCrate(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        super(crate, player, size);
+    public CasinoCrate(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size) {
+        super(crate, player, size, location);
     }
 
     private final Inventory inventory = getInventory();
@@ -38,7 +39,7 @@ public class CasinoCrate extends CrateBuilder {
 
     @Override
     public void run() {
-        // If cancelled, we return.
+        // If canceled, we return.
         if (this.isCancelled) {
             return;
         }
@@ -71,13 +72,11 @@ public class CasinoCrate extends CrateBuilder {
             if (this.time >= 60) { // When the crate task is finished.
                 playSound("stop-sound", Sound.Source.MASTER, "entity.player.levelup");
 
-                this.crateManager.endCrate(this.player);
-
                 PrizeManager.getPrize(this.crate, this.inventory, 11, this.player);
                 PrizeManager.getPrize(this.crate, this.inventory, 13, this.player);
                 PrizeManager.getPrize(this.crate, this.inventory, 15, this.player);
 
-                this.crateManager.removePlayerFromOpeningList(this.player);
+                this.crateManager.endCrate(this.crate, this.player);
 
                 new FoliaScheduler(this.plugin, null, this.player) {
                     @Override
@@ -96,46 +95,41 @@ public class CasinoCrate extends CrateBuilder {
     }
 
     @Override
-    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, @NotNull final EventType eventType) {
-        // Crate event failed so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
-            return;
-        }
-
+    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, @NotNull final EventType eventType) {
         final String fileName = this.crate.getFileName();
 
-        final ConfigurationSection section = this.crate.getFile().getConfigurationSection("Crate.random");
+        // Crate event failed, so we return.
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType, event -> {
+            final ConfigurationSection section = this.crate.getSection().getConfigurationSection("random");
 
-        if (section != null) {
-            final boolean isRandom = section.getBoolean("toggle", false);
+            if (section != null) {
+                final boolean isRandom = section.getBoolean("toggle", false);
 
-            if (!isRandom) {
-                @Nullable final Tier tier_uno = this.crate.getTier(section.getString("types.row-3", ""));
-                @Nullable final Tier tier_dos = this.crate.getTier(section.getString("types.row-2", ""));
-                @Nullable final Tier tier_tres = this.crate.getTier(section.getString("types.row-1", ""));
+                if (!isRandom) {
+                    final Tier tier_uno = this.crate.getTier(section.getString("types.row-3", ""));
+                    final Tier tier_dos = this.crate.getTier(section.getString("types.row-2", ""));
+                    final Tier tier_tres = this.crate.getTier(section.getString("types.row-1", ""));
 
-                if (tier_uno == null || tier_dos == null || tier_tres == null) {
-                    if (MiscUtils.isLogging()) this.logger.warn("One of your tiers in {} could not be found, or is empty. Search for row-1, row-2 or row-3", fileName);
+                    if (tier_uno == null || tier_dos == null || tier_tres == null) {
+                        this.fusion.log(Level.WARNING, "One of your tiers in %s could not be found, or is empty. Search for row-1, row-2 or row-3", fileName);
 
-                    this.crateManager.endCrate(this.player);
+                        this.crateManager.endCrate(this.crate, this.player);
 
-                    this.crateManager.removeCrateTask(this.player);
+                        this.player.closeInventory();
 
-                    this.crateManager.removePlayerFromOpeningList(this.player);
+                        event.setCancelled(true);
 
-                    this.player.closeInventory();
-
-                    return;
+                        return;
+                    }
                 }
             }
-        }
 
-        final boolean keyCheck = this.userManager.takeKeys(this.uuid, fileName, type, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, checkHand);
+            if (!this.userManager.takeKeys(this.uuid, fileName, type, amount, checkHand)) {
+                this.crateManager.endCrate(this.crate, this.player);
 
-        if (!keyCheck) {
-            // Remove from an opening list.
-            this.crateManager.removePlayerFromOpeningList(this.player);
-
+                event.setCancelled(true);
+            }
+        })) {
             return;
         }
 
@@ -147,7 +141,7 @@ public class CasinoCrate extends CrateBuilder {
     }
 
     private void setDisplayItems(final boolean isStatic) {
-        final ConfigurationSection section = this.crate.getFile().getConfigurationSection("Crate.random");
+        final ConfigurationSection section = this.crate.getSection().getConfigurationSection("random");
 
         final boolean isGlassBorderToggled = this.crate.isGlassBorderToggled();
 
@@ -182,7 +176,7 @@ public class CasinoCrate extends CrateBuilder {
                 return;
             }
 
-            @Nullable final Tier tierUno = this.crate.getTier(section.getString("types.row-1", ""));
+            final Tier tierUno = this.crate.getTier(section.getString("types.row-1", ""));
 
             if (tierUno != null) {
                 setItem(2, getDisplayItem(tierUno));
@@ -190,7 +184,7 @@ public class CasinoCrate extends CrateBuilder {
                 setItem(20, getDisplayItem(tierUno));
             }
 
-            @Nullable final Tier tierDos = this.crate.getTier(section.getString("types.row-2", ""));
+            final Tier tierDos = this.crate.getTier(section.getString("types.row-2", ""));
 
             if (tierDos != null) {
                 setItem(4, getDisplayItem(tierDos));
@@ -198,7 +192,7 @@ public class CasinoCrate extends CrateBuilder {
                 setItem(22, getDisplayItem(tierDos));
             }
 
-            @Nullable final Tier tierTres = this.crate.getTier(section.getString("types.row-3", ""));
+            final Tier tierTres = this.crate.getTier(section.getString("types.row-3", ""));
 
             if (tierTres != null) {
                 setItem(6, getDisplayItem(tierTres));

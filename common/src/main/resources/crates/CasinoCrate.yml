@@ -1,8 +1,8 @@
 Crate:
-  # https://docs.crazycrew.us/docs/plugins/crazycrates/misc/crate-types
+  # https://docs.crazycrew.us/mods/crazycrates/faq/#5-what-are-the-crate-types
 
   # Make sure to check out the wiki for anything not explained here.
-  # https://docs.crazycrew.us/docs/category/crazycrates
+  # https://docs.crazycrew.us/mods/crazycrates/
 
   # See CosmicCrate.yml to see how the Cosmic CrateType works.
   CrateType: Casino
@@ -25,9 +25,7 @@ Crate:
   opening-command:
     # If the commands should be sent or not.
     toggle: false
-    # The commands to run when the crate opens.
-    # Supports all placeholderapi placeholders
-    # Supports %prefix which returns our prefix, %player% which uses the player name
+    # Available Placeholders: %prefix%, %player% (PlaceholderAPI included)
     commands:
       - "put your command here."
   sound:
@@ -36,7 +34,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use. Custom sounds from texture packs are supported!
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "block.note_block.xylophone"
       # The volume of the pitch.
       volume: 1.0
@@ -47,7 +45,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use. Custom sounds from texture packs are supported!
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "ui.button.click"
       # The volume of the pitch.
       volume: 1.0
@@ -58,7 +56,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use. Custom sounds from texture packs are supported!
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "entity.player.levelup"
       # The volume of the pitch.
       volume: 1.0
@@ -73,11 +71,34 @@ Crate:
   Prize-Commands: []
   # Global Settings
   Settings:
+    # This defines whether we should track how many times players opened this crate
+    # True means track, False means don't track.
+    Tracking-Crate-Opening: false
+    # Should players be knocked back if they don't have keys?
+    Knock-Back: true
+    # A list of worlds the crate can't work in.
+    Disabled-Worlds: []
+    # Crate requirements.
+    Requirements:
+      # Key requirements.
+      Key:
+        # The sound section.
+        Sound:
+          # Should a sound be played if they have no key?
+          Toggle: true
+          # https://mudkipdev.github.io/minecraft-sound-explorer/
+          Name: "entity.villager.no"
     # Handles settings related to the border
     Border:
       # Settings related to the glass border
       Glass-Border:
-        Toggle: true # Should the glass border be enabled?
+        # Should the glass border be enabled?
+        Toggle: true
+        # Should AIR be set to these slots?
+        # This makes sure that items do not overflow to the navigation row.
+        # If you set this to false, pagination will not function properly if you still want pagination.
+        # Default: True
+        Air: True
     # Broadcast a message to the server
     Broadcast:
       # If the messages should be sent.
@@ -87,6 +108,20 @@ Crate:
         - "<red>%player% won the prize <yellow>%reward%."
       # If the player has this permission, they don't get the broadcast.
       Permission: ""
+    # Settings related to rewards.
+    Rewards:
+      # Should a yes/no popup be made, to ask if they want to keep the prize?
+      Re-Roll-Spin: false
+      # Should there be a limit to how many times they can re-roll?
+      Permission:
+        # Should this be enabled?
+        Toggle: false
+        # Should this persist restarts? i.e. writes to disk the amount of respins, and reads the amount of respins.
+        Persist: false
+        # This will define how many permissions will be registered to the server per crate.
+        # i.e. crazycrates.respin.<crate_name>.1-20
+        # It will simply register multiple permissions, so it shows up in things like LuckPerms.
+        Max-Cap: 20
   # Item the crate is in the GUI
   Item: "gold_ingot"
   # The custom model data of the item, -1 is disabled.
@@ -98,8 +133,9 @@ Crate:
     Namespace: ""
     # The id i.e. emerald_helmet
     Id: ""
-  # If the crate in the main /crates is glowing or not.
-  Glowing: false
+  # Should the item glow?
+  # Available Types: add_glow, remove_glow, none
+  Glowing: "none"
   # Name of the item in the GUI.
   Name: "<bold><dark_blue>Casino Crate</bold>"
   # The lore of the item in the GUI.
@@ -254,8 +290,9 @@ Crate:
       - "<gray>For a special Crate."
     # The item the key is.
     Item: "cyan_dye"
-    # Makes the key look enchanted.
-    Glowing: true
+    # Should the item glow?
+    # Available Types: add_glow, remove_glow, none
+    Glowing: "add_glow"
   # Settings for the holograms.
   Hologram:
     # Toggle on and off the holograms for the crates.
@@ -309,6 +346,8 @@ Crate:
       # Skull: "7129"
       Items:
         "1":
+          # The name of the item.
+          name: "<gold>BadBones69"
           # The item material.
           material: "player_head"
           # Per item settings.
@@ -316,8 +355,6 @@ Crate:
             # The player name/texture to display.
             # https://minecraft-heads.com/
             player: "1ee3126ff2c343da525eef2b93272b9fed36273d0ea08c2616b80009948ad57e"
-          # The name of the item.
-          name: "<gold>BadBones69"
     "2":
       # The name of the item to display in the gui.
       DisplayName: "<bold><dark_red>Warlord's Set</bold>"
@@ -338,7 +375,7 @@ Crate:
       DisplayEnchantments:
         - "protection:5"
         - "unbreaking:3"
-      # https://docs.crazycrew.us/docs/plugins/crazycrates/guides/prizes/items/armor-trim
+      # https://docs.crazycrew.us/mods/crazycrates/reference/prizes/items/tools/trim/
       DisplayTrim:
         # The list of materials to use can be found on the link above
         Material: "redstone"
@@ -364,6 +401,8 @@ Crate:
       # The list of items to give.
       Items:
         "1":
+          # The name of the item.
+          name: "<bold><dark_red>Warlord's Helmet</bold>"
           # The item material.
           material: "netherite_helmet"
           # The amount of the item to give.
@@ -378,8 +417,6 @@ Crate:
               pattern: "sentry"
               # The trim material of the armor.
               material: "redstone"
-          # The name of the item.
-          name: "<bold><dark_red>Warlord's Helmet</bold>"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -387,6 +424,8 @@ Crate:
             unbreaking: 3
             protection: 5
         "2":
+          # The name of the item.
+          name: "<bold><dark_red>Warlord's Chestplate</bold>"
           # The item material.
           material: "netherite_chestplate"
           # The amount of the item to give.
@@ -401,8 +440,6 @@ Crate:
               pattern: "sentry"
               # The trim material of the armor.
               material: "redstone"
-          # The name of the item.
-          name: "<bold><dark_red>Warlord's Chestplate</bold>"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -410,6 +447,8 @@ Crate:
             unbreaking: 3
             protection: 5
         "3":
+          # The name of the item.
+          name: "<bold><dark_red>Warlord's Leggings</bold>"
           # The item material.
           material: "netherite_leggings"
           # The amount of the item to give.
@@ -424,8 +463,6 @@ Crate:
               pattern: "sentry"
               # The trim material of the armor.
               material: "redstone"
-          # The name of the item.
-          name: "<bold><dark_red>Warlord's Leggings</bold>"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -539,7 +576,7 @@ Crate:
       # It does not set the durability but subtracts this number from the durability is 100, It subtracts 75.
       # It cannot be 0.
       DisplayDamage: 75
-      # https://docs.crazycrew.us/docs/plugins/crazycrates/guides/prizes/items/armor-trim
+      # https://docs.crazycrew.us/mods/crazycrates/reference/prizes/items/tools/trim/
       DisplayTrim:
         # The list of materials to use can be found on the link above
         Material: "lapis"
@@ -561,6 +598,8 @@ Crate:
       # The items to win.
       Items:
         "1":
+          # The name of the item.
+          name: "<bold><green>Fancy Pants</bold>"
           # The item material.
           material: "chainmail_leggings"
           # The amount of the item to give.
@@ -575,8 +614,6 @@ Crate:
               pattern: "sentry"
               # The trim material of the armor.
               material: "lapis"
-          # The name of the item.
-          name: "<bold><green>Fancy Pants</bold>"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -626,6 +663,8 @@ Crate:
       # The items to win.
       Items:
         "1":
+          # The name of the item.
+          name: "<bold><blue>Classic Sword</bold>"
           # The item material.
           material: "diamond_sword"
           # The amount of the item to give.
@@ -634,8 +673,6 @@ Crate:
           settings:
             # The damage to apply to the item.
             damage: 7
-          # The name of the item.
-          name: "<bold><blue>Classic Sword</bold>"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount

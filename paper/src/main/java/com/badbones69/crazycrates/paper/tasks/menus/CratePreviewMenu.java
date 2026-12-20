@@ -14,6 +14,11 @@ import com.ryderbelserion.fusion.paper.api.builders.gui.interfaces.GuiItem;
 import com.ryderbelserion.fusion.paper.api.builders.gui.types.PaginatedGui;
 import cz.basicland.blibs.spigot.utils.item.NBT;
 import org.bukkit.Material;
+import com.badbones69.crazycrates.paper.api.objects.buttons.Button;
+import com.badbones69.crazycrates.paper.api.objects.items.DisplayItem;
+import com.ryderbelserion.fusion.paper.builders.gui.objects.GuiItem;
+import com.ryderbelserion.fusion.paper.builders.gui.objects.border.GuiFiller;
+import com.ryderbelserion.fusion.paper.builders.gui.types.paginated.PaginatedGui;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemType;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -23,13 +28,16 @@ import org.bukkit.inventory.ItemType;
 import org.bukkit.inventory.ItemType;
 import org.bukkit.inventory.ItemType;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public class CratePreviewMenu extends DynamicInventoryBuilder {
 
     private final Tier tier;
 
-    public CratePreviewMenu(@NotNull final Player player, @NotNull final Crate crate, @NotNull final Tier tier) {
+    public CratePreviewMenu(@NotNull final Player player, @NotNull final Crate crate, @Nullable final Tier tier) {
         super(player, crate, crate.getPreviewName(), crate.getPreviewRows());
 
         this.tier = tier;
@@ -51,21 +59,35 @@ public class CratePreviewMenu extends DynamicInventoryBuilder {
         final GuiFiller guiFiller = this.gui.getFiller();
 
         if (crate.isBorderToggle()) {
-            final GuiItem guiItem = new GuiItem(crate.getBorderItem().setCustomModelData(gacha ? 1000001 : -1).asItemStack());
-
-            guiFiller.fillTop(guiItem);
-            guiFiller.fillBottom(guiItem);
-        } else {
-            guiFiller.fillBottom(new GuiItem(ItemType.AIR.createItemStack()));
+            guiFiller.fillBoth(crate.getBorderItem().setCustomModelData(gacha ? 1000001 : -1).asItemStack());
+        } else if (crate.isAirEnabled()) {
+            guiFiller.fillBottom(ItemType.AIR.createItemStack());
         }
 
         final UUID uuid = this.player.getUniqueId();
 
-        crate.getPreviewItems(this.player, this.tier).forEach(itemStack -> this.gui.addItem(new GuiItem(itemStack, this::legendary)));
+        final Map<String, String> placeholders = new HashMap<>();
 
-        this.gui.setOpenGuiAction(event -> this.inventoryManager.addPreviewViewer(uuid));
+        placeholders.putIfAbsent("{player}", this.player.getName());
+        placeholders.putIfAbsent("{crate}", crate.getCrateName());
 
-        this.gui.setCloseGuiAction(event -> this.inventoryManager.removePreviewViewer(uuid));
+        crate.getButtons().forEach((_, crateButton) -> {
+            final Button button = crateButton.getButton();
+
+            final DisplayItem item = button.getDisplayItem();
+
+            for (final int slot : crateButton.getSlots()) {
+                if (slot < 0) continue;
+
+                item.addItem(this.player, this.gui, slot, _ -> button.execute(this.player, placeholders));
+            }
+        });
+
+        crate.getPreviewItems(this.player, this.tier).forEach(itemStack -> this.gui.addPageItem(new GuiItem(itemStack, this::legendary)));
+
+        this.gui.setOpenAction(_ -> this.inventoryManager.addPreviewViewer(uuid));
+
+        this.gui.setCloseAction(_ -> this.inventoryManager.removePreviewViewer(uuid));
 
         this.gui.open(this.player, gui -> {
             addBackButton(true);
@@ -74,7 +96,7 @@ public class CratePreviewMenu extends DynamicInventoryBuilder {
             if (gacha) {
                 gui.setItem(gui.getSize() - 5, new LegacyItemBuilder(plugin, ItemType.COMPASS).setCustomModelData(1000001).asGuiItem(action -> crate.getTierPreview(player).open()));
             } else {
-                addMenuButton(this.player, crate, this.gui);
+                addMenuButton(this.player, crate, gui);
             }
         });
     }

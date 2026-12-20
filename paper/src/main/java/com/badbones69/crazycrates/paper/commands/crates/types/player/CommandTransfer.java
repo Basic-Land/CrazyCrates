@@ -1,6 +1,6 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.player;
 
-import com.badbones69.crazycrates.paper.api.enums.Messages;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.api.events.PlayerReceiveKeyEvent;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
@@ -25,7 +25,7 @@ public class CommandTransfer extends BaseCommand {
     @Syntax("/crazycrates transfer <crate_name> <player_name> <amount>")
     public void transfer(Player player, @ArgName("crate") @Suggestion("crates") String crateName, @ArgName("player") @Suggestion("players") Player target, @ArgName("amount") @Suggestion("numbers") int amount) {
         if (crateName.isBlank()) {
-            Messages.cannot_be_empty.sendMessage(player, "{value}", "crate name");
+            Message.cannot_be_empty.sendMessage(player, "{value}", "crate name");
 
             return;
         }
@@ -34,7 +34,7 @@ public class CommandTransfer extends BaseCommand {
 
         // If the crate is menu or null. we return
         if (crate == null || crate.getCrateType() == CrateType.menu) {
-            Messages.not_a_crate.sendMessage(player, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(player, "{crate}", crateName);
 
             return;
         }
@@ -44,7 +44,7 @@ public class CommandTransfer extends BaseCommand {
 
         // If it's the same player, we return.
         if (uuid.toString().equalsIgnoreCase(receiver.toString())) {
-            Messages.same_player.sendMessage(player);
+            Message.must_not_be_same_player.sendMessage(player);
 
             return;
         }
@@ -52,34 +52,43 @@ public class CommandTransfer extends BaseCommand {
         final String fancyName = crate.getCrateName();
         final String fileName = crate.getFileName();
 
+        final int clamp = Math.max(amount, 1);
+
         // If they don't have enough keys, we return.
-        if (this.userManager.getVirtualKeys(uuid, fileName) <= amount) {
-            Messages.transfer_not_enough_keys.sendMessage(player, "{crate}", fancyName);
+        if (this.userManager.getVirtualKeys(uuid, fileName) < clamp) {
+            Message.command_transfer_not_enough_keys.sendMessage(player, "{crate}", fancyName);
 
             return;
         }
 
-        final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.TRANSFER, amount);
+        final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.TRANSFER, clamp);
 
         this.pluginManager.callEvent(event);
 
-        // If the event is cancelled, We return.
-        if (event.isCancelled()) return;
+        if (event.isCancelled()) {
+            return;
+        }
 
-        this.userManager.takeKeys(uuid, fileName, KeyType.virtual_key, amount, false);
-        this.userManager.addKeys(receiver, fileName, KeyType.virtual_key, amount);
+        if (this.userManager.takeKeys(uuid, fileName, KeyType.virtual_key, clamp, false)) { // only add keys if successfully taken.
+            this.userManager.addVirtualKeys(receiver, fileName, clamp);
 
-        final String playerName = player.getName();
+            final String playerName = player.getName();
 
-        Messages.transfer_sent_keys.sendMessage(player, Map.of(
-            "{keytype}", KeyType.virtual_key.getFriendlyName(),
-            "{amount}", String.valueOf(amount),
-            "{player}", playerName,
-            "{crate}", fancyName
-        ));
+            Message.command_transfer_sent_keys.sendMessage(player, Map.of(
+                    "{keytype}", KeyType.virtual_key.getFriendlyName(),
+                    "{amount}", String.valueOf(clamp),
+                    "{player}", target.getName(),
+                    "{crate}", fancyName
+            ));
 
-        Messages.transfer_received_keys.sendMessage(target, "{player}", playerName);
+            Message.command_transfer_received_keys.sendMessage(target, Map.of(
+                    "{keytype}", KeyType.virtual_key.getFriendlyName(),
+                    "{amount}", String.valueOf(clamp),
+                    "{player}", playerName,
+                    "{crate}", fancyName
+            ));
 
-        EventManager.logEvent(EventType.event_key_transferred, target.getName(), player, crate, KeyType.virtual_key, amount);
+            EventManager.logEvent(EventType.event_key_transferred, target.getName(), player, crate, KeyType.virtual_key, clamp);
+        }
     }
 }

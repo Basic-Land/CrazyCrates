@@ -1,38 +1,49 @@
 package com.badbones69.crazycrates.paper.listeners.crates;
 
-import ch.jalu.configme.SettingsManager;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.cache.enums.ActiveStatus;
+import com.badbones69.crazycrates.paper.cache.objects.ActiveCrate;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.RootKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.CrazyCrates;
-import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.managers.events.EventManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.events.CrateOpenEvent;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
-import com.ryderbelserion.fusion.core.api.utils.AdvUtils;
-import me.clip.placeholderapi.PlaceholderAPI;
+import com.ryderbelserion.fusion.paper.FusionPaper;
 import org.bukkit.Server;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.configuration.file.YamlConfiguration;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import java.util.List;
+import java.util.Map;
 
 public class CrateOpenListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final CacheManager cacheManager = this.platform.getCacheManager();
+
+    private final ConfigManager configManager = this.platform.getConfigManager();
+
+    private final PropertyManager pluginConfig = this.configManager.getConfig();
+
+    private final FusionPaper fusion = this.platform.getFusion();
+
     private final Server server = this.plugin.getServer();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrateManager crateManager = this.platform.getCrateManager();
 
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
-
-    private final SettingsManager config = ConfigManager.getConfig();
+    private final BukkitUserManager userManager = this.platform.getUserManager();
 
     @EventHandler
     public void onCrateOpen(CrateOpenEvent event) {
@@ -44,12 +55,17 @@ public class CrateOpenListener implements Listener {
         final String fancyName = crate.getCrateName();
         final CrateType crateType = crate.getCrateType();
 
+        if (event.isCancelled()) { // if cancelled return.
+            this.crateManager.endCrate(crate, player);
+
+            return;
+        }
+
         if (crateType != CrateType.menu) {
             if (crate.getPrizes().isEmpty() || !crate.canWinPrizes(player)) {
-                Messages.no_prizes_found.sendMessage(player, "{crate}", fancyName);
+                Message.prizes_empty.sendMessage(player, "{value}", fancyName);
 
-                this.crateManager.removePlayerFromOpeningList(player);
-                this.crateManager.removePlayerKeyType(player);
+                this.crateManager.endCrate(crate, player);
 
                 event.setCancelled(true);
 
@@ -58,57 +74,65 @@ public class CrateOpenListener implements Listener {
         }
 
         if (!player.hasPermission("crazycrates.open." + fileName)) {
-            Messages.no_crate_permission.sendMessage(player, "{crate}", fancyName);
+            Message.crate_no_permission.sendMessage(player, "{crate}", fancyName);
 
-            this.crateManager.removePlayerFromOpeningList(player);
-            this.crateManager.removeCrateInUse(player);
+            this.crateManager.endCrate(crate, player);
 
             event.setCancelled(true);
 
             return;
         }
 
-        this.crateManager.addPlayerToOpeningList(player, crate);
+        final ConfigurationSection configuration = event.getConfiguration();
 
-        if (crateType != CrateType.cosmic) this.userManager.addOpenedCrate(player.getUniqueId(), fileName);
+        switch (crateType) {
+            case cosmic -> {}
 
-        final YamlConfiguration configuration = event.getConfiguration();
+            default -> {
+                final String broadcastMessage = configuration.getString("BroadCast", "");
+                final boolean broadcastToggle = configuration.getBoolean("OpeningBroadCast", false);
 
-        final String broadcastMessage = configuration.getString("Crate.BroadCast", "");
-        final boolean broadcastToggle = configuration.getBoolean("Crate.OpeningBroadCast", false);
+                if (broadcastToggle && !event.isSilent()) {
+                    if (!broadcastMessage.isBlank()) {
+                        final String prefix = this.pluginConfig.getProperty(RootKeys.get_command_prefix);
 
-        if (broadcastToggle && crateType != CrateType.cosmic && !event.isSilent()) { //todo() add a permission?
-            if (!broadcastMessage.isBlank()) {
-                final String builder = Plugins.placeholder_api.isEnabled() ? PlaceholderAPI.setPlaceholders(player, broadcastMessage) : broadcastMessage;
-
-                this.server.broadcast(AdvUtils.parse(builder.replaceAll("%crate%", fancyName)
-                        .replaceAll("%prefix%", this.config.getProperty(ConfigKeys.command_prefix))
-                        .replaceAll("%player%", playerName)));
-            }
-        }
-
-        final boolean commandToggle = configuration.contains("Crate.opening-command") && configuration.getBoolean("Crate.opening-command.toggle");
-
-        if (commandToggle) {
-            final List<String> commands = configuration.getStringList("Crate.opening-command.commands");
-
-            if (!commands.isEmpty()) {
-                commands.forEach(line -> {
-                    String builder;
-
-                    if (Plugins.placeholder_api.isEnabled() ) {
-                        builder = PlaceholderAPI.setPlaceholders(player, line.replaceAll("%crate%", fileName)
-                                .replaceAll("%prefix%", this.config.getProperty(ConfigKeys.command_prefix))
-                                .replaceAll("%player%", playerName));
-                    } else {
-                        builder = line.replaceAll("%crate%", fileName).replaceAll("%prefix%", this.config.getProperty(ConfigKeys.command_prefix)).replaceAll("%player%", playerName);
+                        this.server.broadcast(this.fusion.asComponent(player, broadcastMessage, Map.of(
+                                "%crate%", fancyName,
+                                "%prefix%", prefix,
+                                "%player%", playerName
+                        )));
                     }
+                }
 
-                    MiscUtils.sendCommand(builder);
-                });
+                this.userManager.addOpenedCrate(player.getUniqueId(), fileName, event.getAmount());
             }
         }
 
-        EventManager.logEvent(event.getEventType(), playerName, player, crate, event.getKeyType(), 1);
+        this.cacheManager.addActiveCrate(player.getUniqueId(), new ActiveCrate(
+                ActiveStatus.physical_location,
+                event.getLocation(),
+                event.getAmount(),
+                crate
+        ));
+
+        final int amount = event.getAmount();
+
+        if (configuration.getBoolean("opening-command.toggle", false)) {
+            final List<String> commands = configuration.getStringList("opening-command.commands");
+
+            final String prefix = this.pluginConfig.getProperty(RootKeys.get_command_prefix);
+
+            for (final String line : commands) {
+                if (line.isBlank()) continue;
+
+                MiscUtils.sendCommand(player, line, Map.of(
+                        "%prefix%", prefix,
+                        "%player%", playerName,
+                        "%crate%", fileName
+                ));
+            }
+        }
+
+        EventManager.logEvent(event.getEventType(), playerName, player, crate, event.getKeyType(), amount);
     }
 }

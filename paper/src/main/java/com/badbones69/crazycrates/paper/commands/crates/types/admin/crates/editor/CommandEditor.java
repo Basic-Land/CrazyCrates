@@ -1,9 +1,9 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.admin.crates.editor;
 
-import com.badbones69.crazycrates.paper.api.enums.Messages;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.GuiKeys;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
-import com.badbones69.common.config.impl.ConfigKeys;
 import dev.triumphteam.cmd.bukkit.annotation.Permission;
 import dev.triumphteam.cmd.core.annotations.Command;
 import dev.triumphteam.cmd.core.annotations.Flag;
@@ -23,15 +23,19 @@ public class CommandEditor extends BaseCommand {
     @Syntax("/crazycrates editor [-c/--crate] [-e/--exit]")
     public void editor(final Player player, final Flags flags) {
         if (flags.hasFlag("e")) {
-            this.crateManager.removeEditorCrate(player);
+            if (this.crateManager.hasEditorCrate(player)) {
+                this.crateManager.removeEditorCrate(player);
 
-            Messages.editor_exit.sendMessage(player, "{reason}", "you asked.");
+                Message.crate_editor_exit.sendMessage(player, "{reason}", "you asked.");
+            }
+
+            Message.crate_editor_not_enabled.sendMessage(player);
 
             return;
         }
 
         if (!flags.hasFlag("c")) {
-            Messages.lacking_flag.sendMessage(player,            Map.of(
+            Message.command_lacking_flag.sendMessage(player, Map.of(
                     "{flag}", "-c",
                     "{usage}", "/crazycrates editor -c <crate_name>"
             ));
@@ -42,13 +46,13 @@ public class CommandEditor extends BaseCommand {
         final String crateName = flags.getFlagValue("c").orElse("");
 
         if (crateName.isEmpty()) {
-            Messages.cannot_be_empty.sendMessage(player, "{value}", "crate name");
+            Message.cannot_be_empty.sendMessage(player, "{value}", "crate name");
 
             return;
         }
 
         if (this.crateManager.hasEditorCrate(player)) {
-            Messages.editor_already_in.sendMessage(player);
+            Message.crate_editor_enabled.sendMessage(player);
 
             return;
         }
@@ -56,19 +60,19 @@ public class CommandEditor extends BaseCommand {
         final Crate crate = this.crateManager.getCrateFromName(crateName);
 
         if (crate == null) {
-            Messages.not_a_crate.sendMessage(player, "{crate}", crateName);
+            Message.not_a_crate.sendMessage(player, "{crate}", crateName);
 
             return;
         }
 
-        if (crate.getCrateType() == CrateType.menu && !this.config.getProperty(ConfigKeys.enable_crate_menu)) {
-            Messages.cannot_set_type.sendMessage(player);
+        if (crate.getCrateType() == CrateType.menu && !this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) {
+            Message.crate_cannot_set_type.sendMessage(player);
 
             return;
         }
 
         this.crateManager.addEditorCrate(player, crate);
 
-        Messages.editor_enter.sendMessage(player, "{crate}", crateName);
+        Message.crate_editor_enter.sendMessage(player, "{crate}", crateName);
     }
 }

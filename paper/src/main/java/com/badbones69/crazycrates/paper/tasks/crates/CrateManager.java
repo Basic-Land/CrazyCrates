@@ -1,7 +1,24 @@
 package com.badbones69.crazycrates.paper.tasks.crates;
 
-import ch.jalu.configme.SettingsManager;
 import com.Zrips.CMI.Modules.ModuleHandling.CMIModule;
+import com.badbones69.crazycrates.paper.api.objects.crates.CrateRequirement;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.cache.objects.ChunkCrate;
+import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
+import com.badbones69.crazycrates.paper.support.holograms.types.fancyholograms.FancyHologramsV3Support;
+import com.ryderbelserion.crazycrates.common.enums.CrateStatus;
+import com.ryderbelserion.crazycrates.common.objects.CrazyLocation;
+import com.ryderbelserion.crazycrates.common.storage.holder.StorageHolder;
+import net.kyori.adventure.key.Key;
+import org.jspecify.annotations.NonNull;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.RootKeys;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.GuiKeys;
+import us.crazycrew.crazycrates.api.config.impl.types.editor.EditorKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.builders.CrateBuilder;
 import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
 import com.badbones69.common.config.impl.EditorKeys;
@@ -18,23 +35,38 @@ import com.badbones69.crazycrates.paper.support.holograms.types.CMIHologramsSupp
 import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.QuadCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.types.*;
 import com.badbones69.crazycrates.paper.support.holograms.types.CMIHologramsSupport;
+import com.badbones69.crazycrates.paper.tasks.crates.other.CosmicCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.QuadCrateManager;
+import com.badbones69.crazycrates.paper.tasks.crates.types.QuadCrate;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateMainMenu;
 import com.badbones69.crazycrates.paper.api.objects.crates.CrateHologram;
 import com.badbones69.crazycrates.paper.api.objects.crates.quadcrates.CrateSchematic;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
-import com.badbones69.crazycrates.paper.api.objects.crates.BrokeLocation;
 import com.badbones69.crazycrates.paper.api.ChestManager;
-import com.badbones69.crazycrates.paper.utils.MiscUtils;
+import com.badbones69.crazycrates.paper.utils.ItemUtil;
 import com.badbones69.crazycrates.paper.support.holograms.types.DecentHologramsSupport;
-import com.badbones69.crazycrates.paper.support.holograms.types.FancyHologramsSupport;
+import com.badbones69.crazycrates.paper.support.holograms.types.fancyholograms.FancyHologramsV2Support;
 import com.badbones69.crazycrates.paper.managers.InventoryManager;
 import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.ryderbelserion.fusion.core.api.enums.FileAction;
 import com.ryderbelserion.fusion.core.api.utils.FileUtils;
+import com.badbones69.crazycrates.paper.tasks.crates.types.CasinoCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.CosmicCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.CrateOnTheGo;
+import com.badbones69.crazycrates.paper.tasks.crates.types.CsgoCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.FireCrackerCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.QuickCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.RouletteCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.WarCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.WheelCrate;
+import com.badbones69.crazycrates.paper.tasks.crates.types.WonderCrate;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.core.api.exceptions.FusionException;
+import com.ryderbelserion.fusion.files.enums.FileType;
 import com.ryderbelserion.fusion.paper.FusionPaper;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
-import com.ryderbelserion.fusion.paper.files.FileManager;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.files.PaperFileManager;
 import com.ryderbelserion.fusion.paper.files.types.PaperCustomFile;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
@@ -52,22 +84,17 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.Nullable;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.joml.Matrix4f;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.support.holograms.HologramManager;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.crates.CrateLocation;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.objects.Tier;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -75,29 +102,45 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import com.badbones69.crazycrates.paper.CrazyCrates;
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.stream.Stream;
 
 public class CrateManager {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
-    private final BukkitKeyManager keyManager = this.plugin.getKeyManager();
-    private final Path dataPath = this.plugin.getDataPath();
-    private final InventoryManager inventoryManager = this.plugin.getInventoryManager();
-    private final FileManager fileManager = this.plugin.getFileManager();
-    private final com.badbones69.crazycrates.core.Server instance = this.plugin.getInstance();
-    private final FusionPaper fusion = this.plugin.getFusion();
+
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final CacheManager cacheManager = this.platform.getCacheManager();
+
+    private final StorageHolder storageHolder = this.platform.getStorageHolder();
+
+    private final ConfigManager configManager = this.platform.getConfigManager();
+
+    private final PropertyManager pluginConfig = this.configManager.getConfig();
+
+    private final BukkitUserManager userManager = this.platform.getUserManager();
+
+    private final PropertyManager editorConfig = this.configManager.getEditorConfig();
+
+    private final PaperFileManager fileManager = this.platform.getFileManager();
+    private final FusionPaper fusion = this.platform.getFusion();
+    private final Path dataPath = this.platform.getDataPath();
 
     private final ComponentLogger logger = this.plugin.getComponentLogger();
     private final Server server = this.plugin.getServer();
     private final PluginManager pluginManager = this.server.getPluginManager();
 
+    private final InventoryManager inventoryManager = this.platform.getInventoryManager();
+    private final BukkitKeyManager keyManager = this.platform.getKeyManager();
+
+    private final List<CrazyLocation> brokenLocations = new ArrayList<>();
+
     private final List<QuadCrateManager> quadSessions = new ArrayList<>();
-    private final List<CrateLocation> crateLocations = new ArrayList<>();
     private final List<CrateSchematic> crateSchematics = new ArrayList<>();
-    private final List<BrokeLocation> brokeLocations = new ArrayList<>();
-    private final Map<UUID, Location> cratesInUse = new HashMap<>();
     private final List<String> brokeCrates = new ArrayList<>();
     private final List<Crate> crates = new ArrayList<>();
     @Getter
@@ -105,6 +148,9 @@ public class CrateManager {
     @Getter
     private final GachaSystem gachaSystem = new GachaSystem();
 
+    // current crate locations, stores the uuid and the crate location.
+    private final Map<String, CrateLocation> locations = new HashMap<>();
+    // current players editing for this crate.
     private final Map<UUID, Crate> crateEditors = new HashMap<>();
 
     public void addEditorCrate(@NotNull final Player player, @NotNull final Crate crate) {
@@ -184,7 +230,7 @@ public class CrateManager {
             if (crate == null) return;
 
             // Grab the new file.
-            final FileConfiguration file = crate.getFile();
+            final ConfigurationSection section = crate.getSection();
 
             // Close the preview menu
             this.inventoryManager.closePreview();
@@ -200,7 +246,7 @@ public class CrateManager {
                 crate.getCrateSettings().loadItems(crate, prizes, databaseManager);
             }
 
-            final ConfigurationSection prizesSection = file.getConfigurationSection("Crate.Prizes");
+            final ConfigurationSection prizesSection = section.getConfigurationSection("Prizes");
 
             if (prizesSection != null) {
                 for (final String prize : prizesSection.getKeys(false)) {
@@ -255,11 +301,11 @@ public class CrateManager {
 
             this.inventoryManager.openPreview(crate);
         } catch (final Exception exception) {
-            final String fileName = crate.getFileName(); //todo() this might be null
+            final String fileName = crate.getFileName();
 
             this.brokeCrates.add(fileName);
 
-            if (MiscUtils.isLogging()) this.logger.warn("There was an error while loading the {} file.", fileName, exception);
+            this.fusion.log(Level.WARNING, "There was an error while loading the %s file.", exception, fileName);
         }
     }
 
@@ -289,9 +335,7 @@ public class CrateManager {
      * Load the holograms.
      */
     public void loadHolograms() {
-        final String pluginName = this.config.getProperty(ConfigKeys.hologram_plugin).toLowerCase();
-
-        switch (pluginName) {
+        switch (this.pluginConfig.getProperty(RootKeys.get_hologram_plugin)) {
             case "decentholograms" -> {
                 if (!Plugins.decent_holograms.isEnabled()) return;
 
@@ -305,7 +349,21 @@ public class CrateManager {
             case "fancyholograms" -> {
                 if (!Plugins.fancy_holograms.isEnabled()) return;
 
-                this.holograms = new FancyHologramsSupport();
+                this.holograms = new FancyHologramsV2Support();
+            }
+
+            case "fancyholograms-v3" -> {
+                final Plugins hologram = Plugins.fancy_holograms;
+
+                if (!hologram.isEnabled()) return;
+
+                if (!hologram.isClassPresent("com.fancyinnovations.fancyholograms.api.FancyHolograms")) {
+                    this.holograms = new FancyHologramsV2Support();
+
+                    return;
+                }
+
+                this.holograms = new FancyHologramsV3Support();
             }
 
             case "cmi" -> {
@@ -325,61 +383,58 @@ public class CrateManager {
                     break;
                 }
 
-                if (Plugins.fancy_holograms.isEnabled()) {
-                    this.holograms = new FancyHologramsSupport();
+                if (Plugins.cmi.isEnabled() && CMIModule.holograms.isEnabled()) {
+                    this.holograms = new CMIHologramsSupport();
 
                     break;
                 }
 
-                if (this.holograms == null && Plugins.cmi.isEnabled() && CMIModule.holograms.isEnabled()) {
-                    this.fusion.log("warn", "<red>CMI Support is currently not automatically available.");
-                    this.fusion.log("warn", "<red>Try manually setting hologram-plugin to <yellow>CMI</yellow> <red>after downgrading to 9.8.2.0");
-                    this.fusion.log("warn", "<red>https://github.com/Zrips/CMI/issues/9919");
+                final Plugins hologram = Plugins.fancy_holograms;
+
+                if (hologram.isEnabled()) {
+                    this.holograms = hologram.isClassPresent("com.fancyinnovations.fancyholograms.api.FancyHolograms") ? new FancyHologramsV3Support() : new FancyHologramsV2Support();
                 }
             }
         }
 
-        if (MiscUtils.isLogging()) {
-            if (this.holograms == null) {
-                List.of(
-                        "There was no hologram plugin found on the server. If you are using CMI",
-                        "Please make sure you enabled the hologram module in modules.yml",
-                        "You can run /crazycrates reload if using CMI otherwise restart your server."
-                ).forEach(this.logger::warn);
+        if (this.holograms == null) {
+            this.fusion.log(Level.WARNING, "There was no hologram plugin found on the server.");
 
-                return;
-            }
-
-            this.logger.info("{} support has been enabled.", this.holograms.getName());
+            return;
         }
+
+        this.fusion.log(Level.INFO, "%s support has been enabled.", this.holograms.getName());
     }
 
     public List<String> getCrateNames(final boolean keepExtension) {
-        return this.instance.getCrateFiles(keepExtension);
+        return this.platform.getCrateFiles(keepExtension);
     }
 
-    public List<String> getCrateNames() {
-        return this.instance.getCrateFiles(false);
-    }
+    public void loadExamples() {
+        if (this.pluginConfig.getProperty(RootKeys.is_update_examples_folder)) {
+            final Path examples = this.dataPath.resolve("examples");
 
-    private final SettingsManager config = ConfigManager.getConfig();
+            if (Files.exists(examples)) {
+                try (final Stream<Path> values = Files.walk(examples)) {
+                    values.sorted(Comparator.reverseOrder()).forEach(path -> { // sorted in reverse order, to ensure the directories are empty first.
+                        try {
+                            this.fusion.log(Level.INFO, "Successfully deleted path %s, re-generating the examples later.", path);
 
-    /**
-     * Loads the crates.
-     */
-    public void loadCrates() {
-        if (this.config.getProperty(ConfigKeys.update_examples_folder)) {
-            final List<FileAction> actions = new ArrayList<>();
+                            Files.delete(path);
+                        } catch (final IOException exception) {
+                            this.fusion.log(Level.WARNING, "Failed to delete %s in loop.", exception, path);
+                        }
+                    });
+                } catch (final Exception exception) {
+                    this.fusion.log(Level.WARNING, "Failed to delete %s.", exception, examples);
+                }
+            }
 
-            actions.add(FileAction.DELETE_FILE);
-            actions.add(FileAction.EXTRACT_FOLDER);
-
-            FileUtils.extract("guis", this.dataPath.resolve("examples"), actions);
-            FileUtils.extract("logs", this.dataPath.resolve("examples"), actions);
-            FileUtils.extract("crates", this.dataPath.resolve("examples"), actions);
-            FileUtils.extract("schematics", this.dataPath.resolve("examples"), actions);
-
-            actions.remove(FileAction.EXTRACT_FOLDER);
+            this.fileManager.extractFolder("guis", FileType.YAML, examples);
+            this.fileManager.extractFolder("logs", FileType.YAML, examples);
+            this.fileManager.extractFolder("crates", FileType.YAML, examples);
+            this.fileManager.extractFolder("schematics", FileType.NBT, examples);
+            this.fileManager.extractFolder("buttons", FileType.YAML, examples);
 
             List.of(
                     "config.yml",
@@ -387,8 +442,23 @@ public class CrateManager {
                     "locations.yml",
                     "messages.yml",
                     "editor.yml"
-            ).forEach(file -> FileUtils.extract(file, this.dataPath.resolve("examples"), actions));
+            ).forEach(file -> this.fileManager.extractFile(file, examples.resolve(file)));
         }
+    }
+
+    /**
+     * Loads the crates.
+     */
+    public void loadCrates() {
+        this.server.getWorlds().forEach(world -> {
+            final Key key = world.key();
+
+            if (!this.storageHolder.hasWorld(key)) {
+                this.storageHolder.addWorld(key);
+            }
+        });
+
+        loadExamples();
 
         this.giveNewPlayersKeys = false;
 
@@ -399,133 +469,165 @@ public class CrateManager {
             this.holograms.purge(false);
         }
 
-        if (MiscUtils.isLogging()) this.logger.info("Loading all crate information...");
+        this.fusion.log(Level.INFO, "Loading all crate information...");
 
         final Path crates = this.dataPath.resolve("crates");
 
-        for (final String crateName : getCrateNames(true)) {
-            try {
-                final PaperCustomFile customFile = this.fileManager.getPaperCustomFile(crates.resolve(crateName));
+        for (final Path path : this.fusion.getFilesByPath(crates, ".yml")) {
+            final Optional<PaperCustomFile> optional = this.fileManager.getPaperFile(path);
 
-                if (customFile == null || !customFile.isLoaded()) continue;
+            if (optional.isEmpty()) continue;
 
-                final YamlConfiguration file = customFile.getConfiguration();
+            final PaperCustomFile customFile = optional.get();
 
-                final CrateType crateType = CrateType.getFromName(file.getString("Crate.CrateType", "CSGO"));
+            if (!customFile.isLoaded()) continue;
 
-                final ArrayList<Prize> prizes = new ArrayList<>();
-                final List<Tier> tiers = new ArrayList<>();
+            final YamlConfiguration configuration = customFile.getConfiguration();
 
-                final String previewName = file.contains("Crate.Preview.Name") ? file.getString("Crate.Preview.Name", " ") : file.getString("Crate.Name", " ");
+            final ConfigurationSection section = configuration.getConfigurationSection("Crate");
 
-                final int maxMassOpen = file.getInt("Crate.Max-Mass-Open", 10);
-                final int requiredKeys = file.getInt("Crate.RequiredKeys", 0);
+            if (section == null) continue;
 
-                ConfigurationSection section = file.getConfigurationSection("Crate.Tiers");
+            final CrateType type = CrateType.getFromName(section.getString("CrateType", "CSGO"));
 
-                if (file.contains("Crate.Tiers") && section != null) {
-                    for (String tier : section.getKeys(false)) {
-                        final String path = "Crate.Tiers." + tier;
+            final List<Prize> prizes = new ArrayList<>();
+            final List<Tier> tiers = new ArrayList<>();
 
-                        final ConfigurationSection tierSection = file.getConfigurationSection(path);
+            final String preview = section.contains("Preview.Name") ? section.getString("Preview.Name", " ") : section.getString("Name", " ");
 
-                        if (tierSection != null) {
-                            tiers.add(new Tier(tier, tierSection));
-                        }
+            final int maxMassOpen = section.getInt("Max-Mass-Open", 10);
+
+            final int requiredKeys = section.getInt("RequiredKeys", 0);
+
+            final ConfigurationSection prizesSection = section.getConfigurationSection("Prizes");
+
+            final String fileName = customFile.getFileName();
+
+            if (prizesSection == null) {
+                this.brokeCrates.add(fileName);
+
+                this.fusion.log(Level.WARNING, "No prizes section was found for %s.yml file.", fileName);
+
+                continue;
+            }
+
+            if (type == CrateType.cosmic || type == CrateType.casino) {
+                final ConfigurationSection tiersGroup = section.getConfigurationSection("Tiers");
+
+                if (tiersGroup != null) {
+                    for (final String tier : tiersGroup.getKeys(false)) {
+                        final ConfigurationSection origin = tiersGroup.getConfigurationSection(tier);
+
+                        if (origin == null) continue;
+
+                        tiers.add(new Tier(tier, origin));
                     }
                 }
 
-                final boolean isTiersEmpty = crateType == CrateType.cosmic || crateType == CrateType.casino;
+                if (tiers.isEmpty()) {
+                    this.brokeCrates.add(fileName);
 
-                if (isTiersEmpty && tiers.isEmpty()) {
-                    this.brokeCrates.add(crateName);
-
-                    if (MiscUtils.isLogging()) this.logger.warn("No tiers were found for {}.yml file.", crateName);
+                    this.fusion.log(Level.WARNING, "No tiers were found for %s.yml file.", fileName);
 
                     continue;
                 }
+            }
 
-                final ConfigurationSection prizesSection = file.getConfigurationSection("Crate.Prizes");
+            for (final String prize : prizesSection.getKeys(false)) {
+                final ConfigurationSection prizeSection = prizesSection.getConfigurationSection(prize);
 
-                if (prizesSection != null) {
-                    for (String prize : prizesSection.getKeys(false)) {
-                        final ConfigurationSection prizeSection = prizesSection.getConfigurationSection(prize);
+                final List<Tier> tierPrizes = new ArrayList<>();
 
-                        final List<Tier> tierPrizes = new ArrayList<>();
+                Prize alternativePrize = null;
 
-                        Prize alternativePrize = null;
+                if (prizeSection != null) {
+                    final List<ItemStack> editorItems = new ArrayList<>();
 
-                        if (prizeSection != null) {
-                            final List<ItemStack> editorItems = new ArrayList<>();
+                    if (prizeSection.contains("Editor-Items")) {
+                        final List<?> keys = prizeSection.getList("Editor-Items");
 
-                            if (prizeSection.contains("Editor-Items")) {
-                                final List<?> keys = prizeSection.getList("Editor-Items");
-
-                                if (keys != null) {
-                                    for (final Object key : keys) {
-                                        editorItems.add((ItemStack) key);
-                                    }
-                                }
+                        if (keys != null) {
+                            for (final Object key : keys) {
+                                editorItems.add((ItemStack) key);
                             }
-
-                            for (final String tier : prizeSection.getStringList("Tiers")) {
-                                for (final Tier key : tiers) {
-                                    if (key.getName().equalsIgnoreCase(tier)) {
-                                        tierPrizes.add(key);
-                                    }
-                                }
-                            }
-
-                            final ConfigurationSection alternativeSection = prizeSection.getConfigurationSection("Alternative-Prize");
-
-                            if (alternativeSection != null) {
-                                final boolean isEnabled = alternativeSection.getBoolean("Toggle");
-
-                                if (isEnabled) {
-                                    alternativePrize = new Prize(prizeSection.getString("DisplayName", "<lang:item.minecraft." + prizeSection.getString("DisplayItem", "stone").toLowerCase() + ">"), prizeSection.getName(), alternativeSection);
-                                }
-                            }
-
-                            prizes.add(new Prize(prizeSection, editorItems, tierPrizes, crateName, alternativePrize));
                         }
                     }
+
+                    for (final String tier : prizeSection.getStringList("Tiers")) {
+                        for (final Tier key : tiers) {
+                            if (key.getName().equalsIgnoreCase(tier)) {
+                                tierPrizes.add(key);
+                            }
+                        }
+                    }
+
+                    final ConfigurationSection alternativeSection = prizeSection.getConfigurationSection("Alternative-Prize");
+
+                    if (alternativeSection != null) {
+                        final boolean isEnabled = alternativeSection.getBoolean("Toggle", false);
+
+                        if (isEnabled) {
+                            alternativePrize = new Prize(prizeSection.getString("DisplayName", "<lang:item.minecraft." + prizeSection.getString("DisplayItem", "stone").toLowerCase() + ">"), prizeSection.getName(), alternativeSection);
+                        }
+                    }
+
+                    prizes.add(new Prize(prizeSection, editorItems, tierPrizes, fileName, alternativePrize));
                 }
+            }
 
-                final int newPlayersKeys = file.getInt("Crate.StartingKeys", 0);
+            final int keys = section.getInt("StartingKeys", 0);
 
-                if (!this.giveNewPlayersKeys) {
-                    if (newPlayersKeys > 0) this.giveNewPlayersKeys = true;
-                }
+            if (!this.giveNewPlayersKeys) {
+                if (keys > 0) this.giveNewPlayersKeys = true;
+            }
 
-                final List<String> prizeMessage = file.contains("Crate.Prize-Message") ? file.getStringList("Crate.Prize-Message") : Collections.emptyList();
+            final ConfigurationSection hologram = section.getConfigurationSection("Hologram");
 
-                final List<String> prizeCommands = file.contains("Crate.Prize-Commands") ? file.getStringList("Crate.Prize-Commands") : Collections.emptyList();
+            CrateHologram crateHologram = new CrateHologram();
 
-                final CrateHologram holo = new CrateHologram(
-                        file.getBoolean("Crate.Hologram.Toggle"),
-                        file.getDouble("Crate.Hologram.Height", 0.0),
-                        file.getInt("Crate.Hologram.Range", 8),
-                        file.getString("Crate.Hologram.Color", "transparent"),
-                        file.getBoolean("Crate.Hologram.TextShadow", false),
-                        file.getInt("Crate.Hologram.Update-Interval", -1),
-                        file.getStringList("Crate.Hologram.Message"));
+            if (hologram != null) {
+                crateHologram = new CrateHologram(
+                        hologram.getBoolean("Toggle", false),
+                        hologram.getDouble("Height", 0.0),
+                        hologram.getInt("Range", 8),
+                        hologram.getString("Color", "transparent"),
+                        hologram.getBoolean("TextShadow", false),
+                        hologram.getInt("Update-Interval", -1),
+                        hologram.getStringList("Message")
+                );
+            }
 
-                addCrate(new Crate(crateName, previewName, crateType, getKey(file), file.getString("Crate.PhysicalKey.Name", "Crate.PhysicalKey.Name is missing from " + crateName), prizes, file, newPlayersKeys, tiers, maxMassOpen, requiredKeys, prizeMessage, prizeCommands, holo));
+            final List<String> messages = section.getStringList("Prize-Message");
+            final List<String> commands = section.getStringList("Prize-Commands");
 
-                final String cleanName = crateName.replace(".yml", "");
+            addCrate(
+                    new Crate(
+                            fileName,
+                            preview,
+                            type,
+                            getKey(section, fileName),
+                            section.getString("PhysicalKey.Name", "Crate.PhysicalKey.Name is missing from " + fileName),
+                            prizes,
+                            section,
+                            keys,
+                            tiers,
+                            maxMassOpen,
+                            requiredKeys,
+                            messages,
+                            commands,
+                            crateHologram
+                    )
+            );
 
-                final String node = "crazycrates.open.%s".formatted(cleanName);
-                final String description = "Allows you to open %s".formatted(cleanName);
+            final String cleanName = fileName.replace(".yml", "");
 
-                if (this.pluginManager.getPermission(node) == null) {
-                    final Permission permission = new Permission(node, description, PermissionDefault.TRUE);
+            final String node = "crazycrates.open.%s".formatted(cleanName);
+            final String description = "Allows you to open %s".formatted(cleanName);
 
-                    this.pluginManager.addPermission(permission);
-                }
-            } catch (final Exception exception) {
-                this.brokeCrates.add(crateName);
+            if (this.pluginManager.getPermission(node) == null) {
+                final Permission permission = new Permission(node, description, PermissionDefault.TRUE);
 
-                if (MiscUtils.isLogging()) this.logger.warn("There was an error while loading the {} file.", crateName, exception);
+                this.pluginManager.addPermission(permission);
             }
         }
 
@@ -535,92 +637,259 @@ public class CrateManager {
 
         databaseManager = new DatabaseManager(getCrates());
 
-        if (MiscUtils.isLogging()) this.logger.warn("All crate information has been loaded, Loading physical crate locations!");
+        loadLocations();
 
-        final YamlConfiguration locations = FileKeys.locations.getConfiguration();
+        final List<Path> values = this.fusion.getFilesByPath(this.dataPath.resolve("schematics"), ".nbt");
 
-        int loadedAmount = 0;
-        int brokeAmount = 0;
+        for (final Path path : values) {
+            final String fileName = path.getFileName().toString();
 
-        final ConfigurationSection section = locations.getConfigurationSection("Locations");
+            final CrateSchematic schematic = new CrateSchematic(fileName, path);
 
-        if (section != null) {
-            for (final String locationName : section.getKeys(false)) {
-                try {
-                    final String worldName = locations.getString("Locations." + locationName + ".World");
+            this.crateSchematics.add(schematic);
 
-                    // If the name is null, we return.
-                    if (worldName == null) return;
-
-                    // If the name is empty or blank, we return.
-                    if (worldName.isBlank()) return;
-
-                    final World world = this.server.getWorld(worldName);
-
-                    final int x = locations.getInt("Locations." + locationName + ".X");
-                    final int y = locations.getInt("Locations." + locationName + ".Y");
-                    final int z = locations.getInt("Locations." + locationName + ".Z");
-
-                    final Location location = new Location(world, x, y, z);
-
-                    final Crate crate = getCrateFromName(locations.getString("Locations." + locationName + ".Crate"));
-
-                    if (world != null && crate != null) {
-                        this.crateLocations.add(new CrateLocation(locationName, crate, location));
-
-                        if (this.holograms != null) {
-                            this.holograms.createHologram(location, crate, locationName);
-                        }
-
-                        loadedAmount++;
-                    } else {
-                        this.brokeLocations.add(new BrokeLocation(locationName, crate, x, y, z, worldName));
-
-                        brokeAmount++;
-                    }
-
-                } catch (final Exception ignored) {}
-            }
+            this.fusion.log(Level.INFO, "%s was successfully found and loaded.", fileName);
         }
 
-        // Checking if all physical locations loaded
-        if (MiscUtils.isLogging()) {
-            if (loadedAmount > 0 || brokeAmount > 0) {
-                if (brokeAmount <= 0) {
-                    this.logger.info("All physical crate locations have been loaded.");
-                } else {
-                    this.logger.info("Loaded {} physical crate locations.", loadedAmount);
-                    this.logger.info("Failed to load {} physical crate locations.", brokeAmount);
-                }
-            }
-
-            this.logger.info("Searching for schematics to load.");
-        }
-
-        // Loading schematic files
-        final String[] schems = new File(this.plugin.getDataFolder() + "/schematics/").list();
-
-        if (schems != null) {
-            final boolean isLogging = MiscUtils.isLogging();
-
-            for (final String schematicName : schems) {
-                if (schematicName.endsWith(".nbt")) {
-                    this.crateSchematics.add(new CrateSchematic(schematicName, new File(this.plugin.getDataFolder() + "/schematics/" + schematicName)));
-
-                    if (isLogging) this.logger.info("{} was successfully found and loaded.", schematicName);
-                }
-            }
-        }
-
-        if (MiscUtils.isLogging()) this.logger.info("All schematics were found and loaded.");
+        this.fusion.log(Level.INFO, "All schematics were found and loaded.");
 
         cleanDataFile();
 
         this.inventoryManager.loadButtons();
     }
 
-    // The crate that the player is opening.
-    private final Map<UUID, Crate> playerOpeningCrates = new HashMap<>();
+    public void loadLocations() {
+        this.fusion.log(Level.INFO, "All crate information has been loaded, Loading physical crate locations!");
+
+        final Map<CrateStatus, List<CrazyLocation>> locations = this.storageHolder.getCrateLocations();
+
+        if (locations.isEmpty()) {
+            return;
+        }
+
+        for (final Map.Entry<CrateStatus, List<CrazyLocation>> index : locations.entrySet()) {
+            final CrateStatus status = index.getKey();
+
+            for (final CrazyLocation location : index.getValue()) {
+                if (status.equals(CrateStatus.failed)) {
+                    this.brokenLocations.add(location);
+
+                    continue;
+                }
+
+                if (status.equals(CrateStatus.unavailable)) {
+                    this.brokenLocations.add(location);
+
+                    continue;
+                }
+
+                final Optional<World> optional = this.platform.getWorld(location.getWorldKey());
+
+                if (optional.isEmpty()) {
+                    this.brokenLocations.add(location);
+
+                    continue;
+                }
+
+                final Crate crate = getCrateFromName(location.getCrateName());
+
+                if (crate == null) {
+                    this.brokenLocations.add(location);
+
+                    continue;
+                }
+
+                final Location value = new Location(optional.get(), location.getX(), location.getY(), location.getZ());
+                final String id = location.getId();
+
+                if (this.server.isOwnedByCurrentRegion(value)) {
+                    new ChunkCrate(value).init(id);
+                } else {
+                    new FoliaScheduler(this.plugin, value) {
+                        @Override
+                        public void run() {
+                            new ChunkCrate(value).init(id);
+                        }
+                    }.runNow();
+                }
+
+                this.locations.put(id, new CrateLocation(id, crate, value)); // add to cache!
+
+                if (this.holograms != null && !crate.getCrateType().equals(CrateType.menu) && crate.getHologram().isEnabled()) {
+                    this.holograms.createHologram(value, crate, id);
+                }
+            }
+        }
+
+        // Checking if all physical locations loaded
+        if (this.fusion.isVerbose()) {
+            final int brokeAmount = this.brokenLocations.size();
+            final int loadedAmount = this.crates.size();
+
+            if (brokeAmount > 0) {
+                this.logger.info("Loaded {} physical crate locations.", loadedAmount);
+                this.logger.warn("Failed to load {} physical crate locations.", brokeAmount);
+
+                this.brokenLocations.forEach(location -> this.logger.warn("The physical crate location {} failed to load!", location.getId()));
+            } else {
+                this.logger.info("All physical crate locations have been loaded.");
+            }
+
+            this.logger.info("Searching for schematics to load.");
+        }
+    }
+
+    public boolean removeCrateByLocation(@NotNull final Player player, @NotNull final Location location) {
+        if (!player.hasPermission("crazycrates.editor")) {
+            removeEditorCrate(player);
+
+            Message.crate_editor_force_exit.sendMessage(player, "{reason}", "lacking the permission crazycrates.editor");
+
+            return false;
+        }
+
+        final Optional<CrateLocation> optional = getCrateLocation(location);
+
+        if (optional.isEmpty()) {
+            return false;
+        }
+
+        final CrateLocation crateLocation = optional.get();
+
+        final String id = crateLocation.getID();
+
+        this.storageHolder.removeCrateLocation(id);
+
+        if (this.holograms != null) {
+            this.holograms.removeHologram(id);
+        }
+
+        new ChunkCrate(crateLocation.getLocation()).remove();
+
+        this.locations.remove(id);
+
+        Message.physical_crate_removed.sendMessage(player, "{id}", id);
+
+        return true;
+    }
+
+    public boolean addCrateByLocation(@NotNull final Player player, @NotNull final Location location, @Nullable final Crate crate) {
+        if (!player.hasPermission("crazycrates.editor")) {
+            removeEditorCrate(player);
+
+            Message.crate_editor_force_exit.sendMessage(player, "{reason}", "lacking the permission crazycrates.editor");
+
+            return false;
+        }
+
+        if (crate == null) {
+            this.crateEditors.remove(player.getUniqueId());
+
+            Message.crate_editor_force_exit.sendMessage(player, "{reason}", "Crate does not exist.");
+
+            return false;
+        }
+
+        if (crate.getCrateType() == CrateType.menu && !this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) {
+            Message.crate_cannot_set_type.sendMessage(player);
+
+            return false;
+        }
+
+        if (!isCrateLocation(location)) {
+            addCrateLocation(location, crate);
+
+            Message.physical_crate_created.sendMessage(player, "{crate}", crate.getCrateName());
+
+            spawnItem(location, ItemType.EMERALD.createItemStack());
+
+            return true;
+        }
+
+        if (this.editorConfig.getProperty(EditorKeys.overwrite_old_crate_locations)) {
+            final Optional<CrateLocation> optional = getCrateLocation(location);
+
+            if (optional.isEmpty()) {
+                return false;
+            }
+
+            final CrateLocation crateLocation = optional.get();
+
+            removeLocation(crateLocation); // remove old location
+
+            addCrateLocation(location, crate); // add new location
+
+            Message.physical_crate_overwrite.sendMessage(player, Map.of(
+                    "{id}", crateLocation.getID(),
+                    "{crate}", crate.getCrateName()
+            ));
+
+            spawnItem(location, ItemType.EMERALD.createItemStack());
+
+            return true;
+        }
+
+        final Map<String, String> placeholders = new HashMap<>();
+
+        getCrateLocation(location).ifPresentOrElse(crateLocation -> {
+            placeholders.putIfAbsent("{crate}", crateLocation.getCrate().getCrateName());
+            placeholders.putIfAbsent("{id}", crateLocation.getID());
+        }, () -> {
+            placeholders.putIfAbsent("{crate}", "N/A");
+            placeholders.putIfAbsent("{id}", "N/A");
+        });
+
+        Message.physical_crate_exists.sendMessage(player, placeholders);
+
+        spawnItem(location, ItemType.REDSTONE.createItemStack());
+
+        return true;
+    }
+
+    /**
+     * Add a new physical crate location.
+     *
+     * @param location the location you wish to add.
+     * @param crate the crate which you would like to set it to.
+     */
+    private void addCrateLocation(@NotNull final Location location, @Nullable final Crate crate) {
+        if (crate == null) return;
+
+        final String id = this.storageHolder.addCrateLocation(
+                crate.getFileName(),
+                location.getWorld().key(),
+                location.getBlockX(),
+                location.getBlockY(),
+                location.getBlockZ()
+        );
+
+        new ChunkCrate(location).init(id);
+
+        this.locations.put(id, new CrateLocation(id, crate, location));
+
+        if (this.holograms != null && !crate.getCrateType().equals(CrateType.menu) && crate.getHologram().isEnabled()) {
+            this.holograms.createHologram(location, crate, id);
+        }
+    }
+
+    /**
+     * Adds a crate location.
+     *
+     * @param crateLocation {@link CrateLocation}
+     */
+    public void addLocation(@NotNull final CrateLocation crateLocation) {
+        this.locations.put(crateLocation.getID(), crateLocation);
+    }
+
+    /**
+     * Fetch the id from the chunk.
+     *
+     * @param location the location where the chunk is
+     * @return the id from the chunk
+     */
+    public String getKey(final Location location) {
+        return new ChunkCrate(location).get();
+    }
 
     // Keys that are being used in crates. Only needed in cosmic due to it taking the key after the player picks a prize and not in a start method.
     private final Map<UUID, KeyType> playerKeys = new HashMap<>();
@@ -655,84 +924,81 @@ public class CrateManager {
      * @param checkHand if it just checks the player hand or if it checks their inventory
      * @param isSilent true or false, this decides on sending the broadcast messages etc.
      */
-    public void openCrate(@NotNull final Player player, @NotNull final Crate crate, @NotNull final KeyType keyType, @NotNull final Location location, final boolean virtualCrate, final boolean checkHand, final boolean isSilent, final EventType eventType) {
-        final SettingsManager config = ConfigManager.getConfig();
+    public void openCrate(@NotNull final Player player, @NotNull final Crate crate, @NotNull final KeyType keyType, @NotNull final Location location, final boolean isVirtual, final boolean checkHand, final boolean isSilent, final EventType eventType) {
+        final CrateType crateType = crate.getCrateType();
 
-        if (crate.getCrateType() == CrateType.menu) {
-            if (config.getProperty(ConfigKeys.enable_crate_menu)) {
+        if (crateType == CrateType.menu) {
+            if (this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) {
                 new CrateMainMenu(
                         player,
-                        this.config.getProperty(ConfigKeys.inventory_name),
-                        this.config.getProperty(ConfigKeys.inventory_rows)
+                        this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_name),
+                        this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_rows)
                 ).open();
 
                 return;
             }
 
-            Messages.feature_disabled.sendMessage(player);
+            Message.feature_disabled.sendMessage(player);
 
             return;
         }
 
+        final String worldName = player.getWorld().getName(); //todo() migrate to minecraft:world, minecraft:the_end etc.
+
+        for (final String world : crate.getDisabledWorlds()) {
+            if (world.equalsIgnoreCase(worldName)) {
+                Message.world_disabled.sendMessage(player, "{world}", worldName);
+
+                return;
+            }
+        }
+
         final String fancyName = crate.getCrateName();
+
+        if (isVirtual) {
+            if (crateType.equals(CrateType.crate_on_the_go) ||
+                    crateType.equals(CrateType.fire_cracker) ||
+                    crateType.equals(CrateType.quick_crate) ||
+                    crateType.equals(CrateType.quad_crate)
+            ) {
+                if (crate.isPreviewEnabled()) {
+                    this.inventoryManager.openNewCratePreview(player, crate);
+                } else {
+                    Message.preview_disabled.sendMessage(player, "{crate}", fancyName);
+                }
+
+                Message.not_physical_crate.sendMessage(player, Map.of(
+                        "{cratetype}", crateType.getName(),
+                        "{crate}", fancyName
+                ));
+
+                this.cacheManager.removeActiveCrate(player.getUniqueId());
+
+                return;
+            }
+        }
 
         CrateBuilder crateBuilder;
 
-        switch (crate.getCrateType()) {
-            case csgo -> crateBuilder = new CsgoCrate(crate, player, 27);
-            case casino -> crateBuilder = new CasinoCrate(crate, player, 27);
-            case wonder -> crateBuilder = new WonderCrate(crate, player, 45);
-            case wheel -> crateBuilder = new WheelCrate(crate, player, 54);
-            case roulette -> crateBuilder = new RouletteCrate(crate, player, 27);
-            case war -> crateBuilder = new WarCrate(crate, player, 9);
-            case cosmic -> crateBuilder = new CosmicCrate(crate, player, 27);
+        switch (crateType) {
+            case csgo -> crateBuilder = new CsgoCrate(crate, player, location, 27);
+            case casino -> crateBuilder = new CasinoCrate(crate, player, location, 27);
+            case wonder -> crateBuilder = new WonderCrate(crate, player, location, 45);
+            case wheel -> crateBuilder = new WheelCrate(crate, player, location, 54);
+            case roulette -> crateBuilder = new RouletteCrate(crate, player, location, 27);
+            case war -> crateBuilder = new WarCrate(crate, player, location, 9);
+            case cosmic -> crateBuilder = new CosmicCrate(crate, player, location, 27);
             case gacha -> crateBuilder = new GachaCrate(crate, player, 45);
-            case quad_crate -> {
-                if (isVirtualCrate(player, crate, virtualCrate, fancyName)) return;
-
-                crateBuilder = new QuadCrate(crate, player, location);
-            }
-
-            case fire_cracker -> {
-                if (this.cratesInUse.containsValue(location)) {
-                    Messages.crate_in_use.sendMessage(player, "{crate}", fancyName);
-
-                    removePlayerFromOpeningList(player);
-
-                    return;
-                }
-
-                if (isVirtualCrate(player, crate, virtualCrate, fancyName)) return;
-
-                crateBuilder = new FireCrackerCrate(crate, player, 45, location);
-            }
-
-            case crate_on_the_go -> {
-                if (isVirtualCrate(player, crate, virtualCrate, fancyName)) return;
-
-                crateBuilder = new CrateOnTheGo(crate, player);
-            }
-
-            case quick_crate -> {
-                if (this.cratesInUse.containsValue(location)) {
-                    Messages.crate_in_use.sendMessage(player, "{crate}", fancyName);
-
-                    removePlayerFromOpeningList(player);
-
-                    return;
-                }
-
-                if (isVirtualCrate(player, crate, virtualCrate, fancyName)) return;
-
-                crateBuilder = new QuickCrate(crate, player, location);
-            }
-
+            case quad_crate -> crateBuilder = new QuadCrate(crate, player, location);
+            case fire_cracker -> crateBuilder = new FireCrackerCrate(crate, player, location, 45);
+            case crate_on_the_go -> crateBuilder = new CrateOnTheGo(crate, player, location);
+            case quick_crate -> crateBuilder = new QuickCrate(crate, player, location);
             default -> {
-                crateBuilder = new CsgoCrate(crate, player, 27);
+                crateBuilder = new CsgoCrate(crate, player, location, 27);
 
-                if (MiscUtils.isLogging()) {
+                if (this.fusion.isVerbose()) {
                     List.of(
-                            crate.getFileName() + " has an invalid crate type. Your Value: " + crate.getFile().getString("Crate.CrateType", "CSGO"),
+                            crate.getFileName() + " has an invalid crate type. Your Value: " + crate.getSection().getString("CrateType", "CSGO"),
                             "We will use " + CrateType.csgo.getName() + " until you change the crate type.",
                             "Valid Crate Types: CSGO/Casino/Cosmic/QuadCrate/QuickCrate/Roulette/CrateOnTheGo/FireCracker/Wonder/Wheel/War"
                     ).forEach(this.logger::warn);
@@ -741,17 +1007,17 @@ public class CrateManager {
         }
 
         // Open the crate.
-        crateBuilder.open(keyType, checkHand, isSilent, eventType);
+        crateBuilder.open(keyType, checkHand, isSilent, crate.useRequiredKeys() ? crate.getRequiredKeys() : 1, eventType);
     }
 
-    private boolean isVirtualCrate(@NotNull final Player player, @NotNull final Crate crate, final boolean virtualCrate, @NotNull final String fancyName) {
-        if (virtualCrate) {
-            Messages.cant_be_a_virtual_crate.sendMessage(player, Map.of(
+    private boolean isVirtualCrate(@NotNull final Player player, @NotNull final Crate crate, final boolean isVirtual, @NotNull final String fancyName) {
+        if (isVirtual) {
+            Message.not_physical_crate.sendMessage(player, Map.of(
                     "{cratetype}", crate.getCrateType().getName(),
                     "{crate}", fancyName
             ));
 
-            removePlayerFromOpeningList(player);
+            this.cacheManager.removeActiveCrate(player.getUniqueId());
 
             return true;
         }
@@ -759,46 +1025,36 @@ public class CrateManager {
         return false;
     }
 
-    /**
-     * Adds a crate in use for when a player opens a crate.
-     *
-     * @param player the player opening the crate.
-     * @param location the location the crate is at.
-     */
-    public void addCrateInUse(@NotNull final Player player, @NotNull final Location location) {
-        this.cratesInUse.put(player.getUniqueId(), location);
+    public CrateRequirement getRequirement(@NotNull final Crate crate,
+                                           @NotNull final Player player,
+                                           @NotNull final KeyType keyType,
+                                           final boolean isVirtualCrate
+    ) {
+        final int requiredKeys = crate.useRequiredKeys() ? crate.getRequiredKeys() : 1;
+        final CrateType crateType = crate.getCrateType();
+        final String crateName = crate.getFileName();
+        final UUID uuid = player.getUniqueId();
+
+        return switch (crateType) {
+            case crate_on_the_go ->
+                    new CrateRequirement(requiredKeys, keyType, crate, this.userManager.getPhysicalKeys(uuid, crateName));
+
+            default -> {
+                final int keys = isVirtualCrate && this.pluginConfig.getProperty(CrateKeys.virtual_accepts_physical_keys) && keyType.equals(KeyType.physical_key)
+                        ? this.userManager.getTotalKeys(uuid, crateName)
+                        : this.userManager.getVirtualKeys(uuid, crateName);
+
+                yield new CrateRequirement(requiredKeys, keyType, crate, keys);
+            }
+        };
     }
 
-    /**
-     * @param player the player attempting to open a crate.
-     * @return the location of the crate in use.
-     */
-    public Location getCrateInUseLocation(@NotNull final Player player) {
-        return this.cratesInUse.get(player.getUniqueId());
+    public void removeBrokenCrateLocation(@NonNull final CrazyLocation location) {
+        this.brokenLocations.remove(location);
     }
 
-    /**
-     * @param player the player attempting to open a crate.
-     * @return true or false.
-     */
-    public boolean isCrateInUse(@NotNull final Player player) {
-        return this.cratesInUse.containsKey(player.getUniqueId());
-    }
-
-    /**
-     * Removes a crate in use.
-     *
-     * @param player the player finishing a crate.
-     */
-    public void removeCrateInUse(@NotNull final Player player) {
-        this.cratesInUse.remove(player.getUniqueId());
-    }
-
-    /**
-     * @return hashmap of crates in use.
-     */
-    public Map<UUID, Location> getCratesInUse() {
-        return Collections.unmodifiableMap(this.cratesInUse);
+    public final List<CrazyLocation> getBrokenLocations() {
+        return this.brokenLocations;
     }
 
     /**
@@ -806,7 +1062,7 @@ public class CrateManager {
      *
      * @param player the player that the crate is being ended for.
      */
-    public void endCrate(@NotNull final Player player) {
+    public void endCrate(@Nullable final Crate crate, @NotNull final Player player, @Nullable final Location location, final boolean isRunning) {
         final UUID uuid = player.getUniqueId();
 
         if (this.currentTasks.containsKey(uuid)) {
@@ -814,6 +1070,94 @@ public class CrateManager {
 
             this.currentTasks.remove(uuid);
         }
+
+        if (this.currentQuadTasks.containsKey(uuid)) {
+            final List<ScheduledTask> tasks = this.currentQuadTasks.remove(uuid);
+
+            for (final ScheduledTask task : tasks) {
+                task.cancel();
+            }
+        }
+
+        Optional.ofNullable(crate).ifPresent(index -> {
+            final CrateType crateType = index.getCrateType();
+
+            switch (crateType) {
+                case cosmic -> {
+                    final CosmicCrateManager crateManager = (CosmicCrateManager) index.getManager();
+
+                    crateManager.removePickedPlayer(player);
+                }
+
+                case quad_crate, fire_cracker -> Optional.ofNullable(location).ifPresent(value -> {
+                    if (this.holograms != null && crate.getHologram().isEnabled()) {
+                        restoreHologram(value, crate);
+                    }
+                });
+
+                case quick_crate -> Optional.ofNullable(location).ifPresent(value -> {
+                    new FoliaScheduler(this.plugin, value) {
+                        @Override
+                        public void run() {
+                            ChestManager.closeChest(value.getBlock(), false);
+                        }
+                    }.runNow();
+
+                    if (!isRunning) {
+                        if (this.holograms != null && crate.getHologram().isEnabled()) {
+                            restoreHologram(value, crate);
+                        }
+                    }
+                });
+            }
+        });
+
+        this.cacheManager.removeActiveCrate(uuid);
+
+        removePlayerKeyType(player);
+
+        removeEditorCrate(player);
+
+        removeCrateTask(player);
+
+        removeReward(player);
+
+        removeCloser(player);
+        removePicker(player);
+        removeHands(player);
+        removeSlot(player);
+        removeTier(player);
+    }
+
+    private void restoreHologram(@NotNull final Location location, @NotNull final Crate crate) {
+        if (this.server.isOwnedByCurrentRegion(location)) {
+            getCrateLocation(location).ifPresent(crateLocation -> this.holograms.createHologram(location, crate, crateLocation.getID()));
+
+            return;
+        }
+
+        new FoliaScheduler(this.plugin, location) {
+            @Override
+            public void run() {
+                getCrateLocation(location).ifPresent(crateLocation -> holograms.createHologram(location, crate, crateLocation.getID()));
+            }
+        }.runNow();
+    }
+
+    public void endQuickCrate(@NotNull final Player player, @NotNull final Location location, @Nullable final Crate crate, final boolean isRunning) {
+        endCrate(crate, player, location, isRunning);
+    }
+
+    public void endCrate(@Nullable final Crate crate, @NotNull final Player player, @NotNull final Location location) {
+        endCrate(crate, player, location, false);
+    }
+
+    public void endCrate(@Nullable final Crate crate, @NotNull final Player player) {
+        endCrate(crate, player, null, false);
+    }
+
+    public void endCrate(@NotNull final Player player) {
+        endCrate(null, player, null, false);
     }
 
     /**
@@ -842,7 +1186,7 @@ public class CrateManager {
     public void addQuadCrateTask(@NotNull final Player player, @NotNull final ScheduledTask task) {
         final UUID uuid = player.getUniqueId();
 
-        if (!this.currentQuadTasks.containsKey(uuid)) {
+        if (!hasQuadCrateTask(player)) {
             this.currentQuadTasks.put(uuid, new ArrayList<>());
         }
 
@@ -880,7 +1224,7 @@ public class CrateManager {
     public void addRepeatingCrateTask(@NotNull final Player player, @NotNull final TimerTask task, final long delay, final long period) {
         this.timerTasks.put(player.getUniqueId(), task);
 
-        this.plugin.getTimer().scheduleAtFixedRate(task, delay, period);
+        this.platform.getTimer().scheduleAtFixedRate(task, delay, period);
     }
 
     /**
@@ -906,7 +1250,7 @@ public class CrateManager {
     public void addCrateTask(@NotNull final Player player, @NotNull final TimerTask task, final long delay) {
         this.timerTasks.put(player.getUniqueId(), task);
 
-        this.plugin.getTimer().schedule(task, delay);
+        this.platform.getTimer().schedule(task, delay);
     }
 
     /**
@@ -927,45 +1271,6 @@ public class CrateManager {
      */
     public final boolean hasCrateTask(@NotNull final Player player) {
         return this.currentTasks.containsKey(player.getUniqueId());
-    }
-
-    /**
-     * Add a player to the list of players that are currently opening crates.
-     *
-     * @param player the player that is opening a crate.
-     * @param crate the crate the player is opening.
-     */
-    public void addPlayerToOpeningList(@NotNull final Player player, @NotNull final Crate crate) {
-        this.playerOpeningCrates.put(player.getUniqueId(), crate);
-    }
-
-    /**
-     * Remove a player from the list of players that are opening crates.
-     *
-     * @param player the player that has finished opening a crate.
-     */
-    public void removePlayerFromOpeningList(@NotNull final Player player) {
-        this.playerOpeningCrates.remove(player.getUniqueId());
-    }
-
-    /**
-     * Check if a player is opening a crate.
-     *
-     * @param player the player you are checking.
-     * @return true if they are opening a crate and false if they are not.
-     */
-    public boolean isInOpeningList(@NotNull final Player player) {
-        return this.playerOpeningCrates.containsKey(player.getUniqueId());
-    }
-
-    /**
-     * Get the crate the player is currently opening.
-     *
-     * @param player the player you want to check.
-     * @return the Crate of which the player is opening. May return null if no crate found.
-     */
-    public final Crate getOpeningCrate(@NotNull final Player player) {
-        return this.playerOpeningCrates.get(player.getUniqueId());
     }
 
     /**
@@ -1014,8 +1319,8 @@ public class CrateManager {
      */
     public void purge() {
         this.crates.clear();
+        this.locations.clear();
         this.brokeCrates.clear();
-        this.crateLocations.clear();
         this.crateSchematics.clear();
     }
 
@@ -1049,15 +1354,6 @@ public class CrateManager {
     }
 
     /**
-     * Adds a crate location.
-     *
-     * @param crateLocation {@link CrateLocation}
-     */
-    public void addLocation(@NotNull final CrateLocation crateLocation) {
-        this.crateLocations.add(crateLocation);
-    }
-
-    /**
      * Removes a crate from the arraylist.
      *
      * @param crate crate object
@@ -1071,72 +1367,6 @@ public class CrateManager {
      */
     public boolean hasCrate(@NotNull final Crate crate) {
         return this.crates.contains(crate);
-    }
-
-    private final SettingsManager editor = ConfigManager.getEditor();
-
-    public void addCrateByLocation(@NotNull final Player player, @NotNull final Location location) {
-        if (!player.hasPermission("crazycrates.editor")) {
-            removeEditorCrate(player);
-
-            Messages.force_editor_exit.sendMessage(player, "{reason}", "lacking the permission crazycrates.editor");
-
-            return;
-        }
-
-        final Crate crate = getEditorCrate(player);
-
-        if (crate == null) {
-            removeEditorCrate(player);
-
-            Messages.force_editor_exit.sendMessage(player, "{reason}", "Crate does not exist.");
-
-            return;
-        }
-
-        if (crate.getCrateType() == CrateType.menu && !this.config.getProperty(ConfigKeys.enable_crate_menu)) {
-            Messages.cannot_set_type.sendMessage(player);
-
-            return;
-        }
-
-        if (isCrateLocation(location)) {
-            if (this.editor.getProperty(EditorKeys.overwrite_old_crate_locations)) {
-                final CrateLocation crateLocation = getCrateLocation(location);
-
-                if (crateLocation == null) return;
-
-                removeLocation(crateLocation); // remove old location
-
-                addCrateLocation(location, crate); // add new location
-
-                Messages.physical_crate_overridden.sendMessage(player, Map.of(
-                        "{id}", crateLocation.getID(),
-                        "{crate}", crate.getCrateName()
-                ));
-
-                spawnItem(location, ItemType.EMERALD.createItemStack());
-
-                return;
-            }
-
-            final CrateLocation crateLocation = getCrateLocation(location);
-
-            Messages.physical_crate_already_exists.sendMessage(player, Map.of(
-                "{id}", crateLocation != null ? crateLocation.getID() : "N/A",
-                "{crate}", crateLocation != null ? crateLocation.getCrate().getCrateName() : "N/A"
-            ));
-
-            spawnItem(location, ItemType.REDSTONE.createItemStack());
-
-            return;
-        }
-
-        addCrateLocation(location, crate);
-
-        Messages.created_physical_crate.sendMessage(player, "{crate}", crate.getCrateName());
-
-        spawnItem(location, ItemType.EMERALD.createItemStack());
     }
 
     private void spawnItem(@NotNull final Location location, @NotNull final ItemStack itemStack) {
@@ -1179,71 +1409,6 @@ public class CrateManager {
                 itemDisplay.remove();
             }
         }.runDelayed(100);
-    }
-
-    /**
-     * Add a new physical crate location.
-     *
-     * @param location the location you wish to add.
-     * @param crate the crate which you would like to set it to.
-     */
-    public void addCrateLocation(@NotNull final Location location, @Nullable final Crate crate) {
-        if (crate == null) return;
-
-        final YamlConfiguration locations = FileKeys.locations.getConfiguration();
-
-        String id = "1"; // Location ID
-
-        for (int i = 1; locations.contains("Locations." + i); i++) {
-            id = (i + 1) + "";
-        }
-
-        for (final CrateLocation crateLocation : getCrateLocations()) {
-            if (crateLocation.getLocation().equals(location)) {
-                id = crateLocation.getID();
-
-                break;
-            }
-        }
-
-        locations.set("Locations." + id + ".Crate", crate.getFileName());
-        locations.set("Locations." + id + ".World", location.getWorld().getName());
-        locations.set("Locations." + id + ".X", location.getBlockX());
-        locations.set("Locations." + id + ".Y", location.getBlockY());
-        locations.set("Locations." + id + ".Z", location.getBlockZ());
-
-        FileKeys.locations.save();
-
-        addLocation(new CrateLocation(id, crate, location));
-
-        if (this.holograms != null) this.holograms.createHologram(location, crate, id);
-    }
-
-    /**
-     * Remove a physical crate location.
-     *
-     * @param id the id of the location.
-     */
-    public void removeCrateLocation(@NotNull final String id) {
-        FileKeys.locations.getConfiguration().set("Locations." + id, null);
-
-        FileKeys.locations.save();
-
-        CrateLocation location = null;
-
-        for (final CrateLocation crateLocation : getCrateLocations()) {
-            if (crateLocation.getID().equalsIgnoreCase(id)) {
-                location = crateLocation;
-
-                break;
-            }
-        }
-
-        if (location != null) {
-            removeLocation(location);
-
-            if (this.holograms != null && location.getCrate().getHologram().isEnabled()) this.holograms.removeHologram(location.getID());
-        }
     }
 
     /**
@@ -1310,14 +1475,7 @@ public class CrateManager {
      * @return true if it is a physical crate and false if not.
      */
     public final boolean isCrateLocation(@NotNull final Location location) {
-        for (final CrateLocation crateLocation : getCrateLocations()) {
-            final String arg1 = MiscUtils.location(crateLocation.getLocation());
-            final String arg2 = MiscUtils.location(location);
-
-            if (arg1.equals(arg2)) return true;
-        }
-
-        return false;
+        return getCrateLocation(location).isPresent();
     }
 
     /**
@@ -1346,22 +1504,8 @@ public class CrateManager {
      * @param location location you are checking.
      * @return a crate location if the location is a physical crate otherwise null if not.
      */
-    public @Nullable final CrateLocation getCrateLocation(@NotNull final Location location) {
-        CrateLocation crateLocation = null;
-
-        final String asString = MiscUtils.location(location);
-
-        for (final CrateLocation key : this.crateLocations) {
-            final String locationAsString = MiscUtils.location(key.getLocation());
-
-            if (locationAsString.equals(asString)) {
-                crateLocation = key;
-
-                break;
-            }
-        }
-
-        return crateLocation;
+    public final Optional<CrateLocation> getCrateLocation(@NotNull final Location location) {
+        return Optional.ofNullable(this.locations.get(getKey(location)));
     }
 
     /**
@@ -1370,22 +1514,8 @@ public class CrateManager {
      * @param location location you are checking.
      * @return {@link Crate}
      */
-    public @Nullable final Crate getCrateFromLocation(@NotNull final Location location) {
-        Crate crate = null;
-
-        final String asString = MiscUtils.location(location);
-
-        for (final CrateLocation key : this.crateLocations) {
-            final String locationAsString = MiscUtils.location(key.getLocation());
-
-            if (locationAsString.equals(asString)) {
-                crate = key.getCrate();
-
-                break;
-            }
-        }
-
-        return crate;
+    public final Crate getCrateFromLocation(@NotNull final Location location) {
+        return getCrateLocation(location).map(CrateLocation::getCrate).orElse(null);
     }
 
     /**
@@ -1416,7 +1546,7 @@ public class CrateManager {
         if (entity instanceof Item item) {
             final ItemStack itemStack = item.getItemStack();
 
-            if (itemStack.getType() == Material.AIR) return false;
+            if (itemStack.isEmpty()) return false;
 
             return itemStack.getPersistentDataContainer().has(ItemKeys.crate_prize.getNamespacedKey());
         }
@@ -1434,7 +1564,7 @@ public class CrateManager {
     public final boolean isKeyFromCrate(@Nullable final ItemStack item, @Nullable final Crate crate) {
         if (item == null || crate == null) return false;
         if (crate.getCrateType() == CrateType.menu) return false;
-        if (item.getType() == Material.AIR) return false;
+        if (item.isEmpty()) return false;
 
         final String key = this.keyManager.getKey(item);
 
@@ -1454,7 +1584,11 @@ public class CrateManager {
      * @return an unmodifiable list of crate locations.
      */
     public @NotNull final List<CrateLocation> getCrateLocations() {
-        return Collections.unmodifiableList(this.crateLocations);
+        return this.locations.values().stream().toList();
+    }
+
+    public final Set<String> getCrateIds() {
+        return this.locations.keySet();
     }
 
     /**
@@ -1463,7 +1597,7 @@ public class CrateManager {
      * @param crateLocation the location to remove.
      */
     public void removeLocation(@NotNull final CrateLocation crateLocation) {
-        this.crateLocations.remove(crateLocation);
+        this.locations.remove(crateLocation.getID());
     }
 
     /**
@@ -1474,22 +1608,6 @@ public class CrateManager {
     }
 
     /**
-     * @return an unmodifiable list of broken crate locations.
-     */
-    public @NotNull final List<BrokeLocation> getBrokeLocations() {
-        return Collections.unmodifiableList(this.brokeLocations);
-    }
-
-    /**
-     * Removes broken locations.
-     *
-     * @param crateLocation list of locations to remove.
-     */
-    public void removeBrokeLocation(@NotNull final List<BrokeLocation> crateLocation) {
-        this.brokeLocations.removeAll(crateLocation);
-    }
-
-    /**
      * @return an unmodifiable list of crate schematics.
      */
     public @NotNull final List<CrateSchematic> getCrateSchematics() {
@@ -1497,19 +1615,39 @@ public class CrateManager {
     }
 
     // Internal methods.
-    private LegacyItemBuilder getKey(@NotNull final FileConfiguration file) {
-        final String name = file.getString("Crate.PhysicalKey.Name", "");
-        final String customModelData = file.getString("Crate.PhysicalKey.Custom-Model-Data", "");
-        final String namespace = file.getString("Crate.PhysicalKey.Model.Namespace", "");
-        final String id = file.getString("Crate.PhysicalKey.Model.Id", "");
-        final List<String> lore = file.getStringList("Crate.PhysicalKey.Lore");
-        final boolean glowing = file.getBoolean("Crate.PhysicalKey.Glowing", true);
-        final boolean hideFlags = file.getBoolean("Crate.PhysicalKey.HideItemFlags", false);
+    private ItemBuilder getKey(@NotNull final ConfigurationSection section, @NotNull final String crateName) {
+        final ConfigurationSection index = section.getConfigurationSection("PhysicalKey");
 
-        final LegacyItemBuilder itemBuilder = file.contains("Crate.PhysicalKey.Data") ? new LegacyItemBuilder(this.plugin)
-                .fromBase64(file.getString("Crate.PhysicalKey.Data", "")) : new LegacyItemBuilder(this.plugin).withType(file.getString("Crate.PhysicalKey.Item", "tripwire_hook").toLowerCase());
+        if (index == null) {
+            throw new FusionException("Could not find PhysicalKey configuration section in %s".formatted(crateName));
+        }
 
-        return itemBuilder.setDisplayName(name).setDisplayLore(lore).setGlowing(glowing).setItemModel(namespace, id).setHidingItemFlags(hideFlags).setCustomModelData(customModelData);
+        final String name = index.getString("Name", "");
+        final String customModelData = index.getString("Custom-Model-Data", "");
+        final String namespace = index.getString("Model.Namespace", "");
+        final String id = index.getString("Model.Id", "");
+        final List<String> lore = index.getStringList("Lore");
+
+        final ItemBuilder itemBuilder = ItemBuilder.from(index.getString("Item", "tripwire_hook").toLowerCase());
+
+        if (index.contains("Data")) {
+            itemBuilder.withBase64(index.getString("Data", ""));
+        }
+
+        final String rgb = index.getString("Settings.RGB", "");
+
+        final String color = index.getString("Settings.Color", "");
+
+        final String value = !color.isEmpty() ? color : !rgb.isEmpty() ? rgb : "";
+
+        itemBuilder.setColor(value);
+
+        ItemUtil.addGlow(itemBuilder, index.getString("Glowing", "none"));
+
+        ItemUtil.addItemModel(itemBuilder, namespace, id);
+        ItemUtil.addCustomModel(itemBuilder, customModelData);
+
+        return itemBuilder.withDisplayName(name).withDisplayLore(lore).hideComponents(index.getStringList("flags.components"));
     }
 
     // Cleans the data file.
@@ -1518,9 +1656,7 @@ public class CrateManager {
 
         if (!data.contains("Players")) return;
 
-        final boolean isLogging = MiscUtils.isLogging();
-
-        if (isLogging) this.logger.info("Cleaning up the data.yml file.");
+        this.fusion.log(Level.INFO, "Cleaning up the data.yml file!");
 
         final List<String> removePlayers = new ArrayList<>();
 
@@ -1558,14 +1694,14 @@ public class CrateManager {
         }
 
         if (!removePlayers.isEmpty()) {
-            if (isLogging) this.logger.info("{} player's data has been marked to be removed.", removePlayers.size());
+            this.fusion.log(Level.INFO, "%s player's data has been marked to be removed.", removePlayers.size());
 
             removePlayers.forEach(uuid -> data.set("Players." + uuid, null));
 
-            if (isLogging) this.logger.info("All empty player data has been removed.");
+            this.fusion.log(Level.INFO, "All empty player data has been removed.");
         }
 
-        if (isLogging) this.logger.info("The data.yml file has been cleaned.");
+        this.fusion.log(Level.INFO, "The data.yml file has been cleaned.");
 
         FileKeys.data.save();
     }
@@ -1617,73 +1753,23 @@ public class CrateManager {
     }
 
     // QuickCrate/FireCracker
-    private final List<Entity> allRewards = new ArrayList<>();
-    private final Map<UUID, Entity> rewards = new HashMap<>();
+    private final Map<UUID, UUID> rewards = new HashMap<>();
 
     public void addReward(@NotNull final Player player, @NotNull final Entity entity) {
-        this.allRewards.add(entity);
-
-        this.rewards.put(player.getUniqueId(), entity);
+        this.rewards.put(player.getUniqueId(), entity.getUniqueId());
     }
 
     public void removeReward(@NotNull final Player player) {
         final UUID uuid = player.getUniqueId();
 
-        if (this.rewards.get(uuid) != null) {
-            this.allRewards.remove(this.rewards.get(uuid));
-
-            this.rewards.get(uuid).remove();
-            this.rewards.remove(uuid);
-        }
-    }
-
-    public void endQuickCrate(@NotNull final Player player, @NotNull final Location location, @Nullable final Crate crate, final boolean useQuickCrateAgain) {
-        if (hasCrateTask(player)) {
-            getCrateTask(player).cancel();
-            removeCrateTask(player);
-        }
-
-        removeReward(player);
-
-        new FoliaScheduler(this.plugin, location) {
-            @Override
-            public void run() {
-                ChestManager.closeChest(location.getBlock(), false);
-            }
-        }.runNow();
-
-        removeCrateInUse(player);
-        removePlayerFromOpeningList(player);
-
-        if (!useQuickCrateAgain) {
-            if (this.holograms != null && crate != null && crate.getHologram().isEnabled()) {
-                final CrateLocation crateLocation = getCrateLocation(location);
-
-                if (crateLocation != null) this.holograms.createHologram(location, crate, crateLocation.getID());
-            }
-        }
-    }
-
-    public void removeCrateByLocation(@NotNull final Player player, @NotNull final Location location, final boolean isAlreadyChecked) {
-        if (!player.hasPermission("crazycrates.editor")) {
-            removeEditorCrate(player);
-
-            Messages.force_editor_exit.sendMessage(player, "{reason}", "lacking the permission crazycrates.editor");
-
+        if (!this.rewards.containsKey(uuid)) {
             return;
         }
 
-        // isAlreadyChecked boolean prevents an unnecessary double lookup
-        if (isAlreadyChecked || isCrateLocation(location)) {
-            final CrateLocation crateLocation = getCrateLocation(location);
+        final Entity entity = this.server.getEntity(this.rewards.remove(uuid));
 
-            if (crateLocation != null) {
-                final String id = crateLocation.getID();
-
-                removeCrateLocation(id);
-
-                Messages.removed_physical_crate.sendMessage(player, "{id}", id);
-            }
+        if (entity != null) {
+            entity.remove();
         }
     }
 
@@ -1702,7 +1788,31 @@ public class CrateManager {
      * Purge all rewards!
      */
     public void purgeRewards() {
-        if (!this.allRewards.isEmpty()) this.allRewards.stream().filter(Objects::nonNull).forEach(Entity::remove);
+        for (final UUID uuid : this.rewards.values()) {
+            final Entity entity = this.server.getEntity(uuid);
+
+            if (entity == null) {
+                continue;
+            }
+
+            entity.remove();
+        }
+
+        this.rewards.clear();
+    }
+
+    public void removeReward(final UUID uuid) {
+        final UUID reward = this.rewards.remove(uuid);
+
+        if (reward == null) {
+            return;
+        }
+
+        final Entity entity = this.server.getEntity(reward);
+
+        if (entity != null) {
+            entity.remove();
+        }
     }
 
     /**

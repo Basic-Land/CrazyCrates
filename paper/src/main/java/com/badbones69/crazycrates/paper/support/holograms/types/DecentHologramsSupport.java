@@ -29,9 +29,13 @@ public class DecentHologramsSupport extends HologramManager {
         }
 
         // We don't want to create a new one if one already exists.
-        if (exists(id)) return;
+        if (exists(id)) {
+            return;
+        }
 
-        final Hologram hologram = DHAPI.createHologram(name(id), location.clone().add(getVector(crate)));
+        final String identifier = name(id);
+
+        final Hologram hologram = DHAPI.createHologram(identifier, location.clone().add(getVector(crate)));
 
         crateHologram.getMessages().forEach(line -> DHAPI.addHologramLine(hologram, IridiumColorAPI.process(line)));
 
@@ -41,7 +45,7 @@ public class DecentHologramsSupport extends HologramManager {
             hologram.setUpdateInterval(crateHologram.getUpdateInterval());
         }
 
-        this.holograms.putIfAbsent(name(id), hologram);
+        this.holograms.putIfAbsent(identifier, hologram);
     }
 
     @Override
@@ -57,7 +61,7 @@ public class DecentHologramsSupport extends HologramManager {
     @Override
     public void purge(final boolean isShutdown) {
         this.holograms.forEach((key, value) -> {
-            removeHologram(key);
+            DHAPI.removeHologram(key);
 
             value.delete();
         });

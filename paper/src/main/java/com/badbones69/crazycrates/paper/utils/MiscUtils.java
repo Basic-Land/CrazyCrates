@@ -1,23 +1,23 @@
 package com.badbones69.crazycrates.paper.utils;
 
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.enums.Permissions;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
-import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
-import com.ryderbelserion.fusion.paper.api.builders.items.ItemBuilder;
-import com.ryderbelserion.fusion.paper.api.enums.Scheduler;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
-import me.clip.placeholderapi.PlaceholderAPI;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.paper.FusionPaper;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.Scheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import io.papermc.paper.ServerBuildInfo;
+import net.kyori.adventure.key.Key;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemType;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.Nullable;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Firework;
@@ -30,6 +30,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
+import org.jspecify.annotations.NonNull;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
@@ -39,7 +43,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -47,23 +50,47 @@ public class MiscUtils {
 
     private static final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    private static final Path dataPath = plugin.getDataPath();
+    private static final CrazyCratesPaper platform = plugin.getPlatform();
 
-    private static final ComponentLogger logger = plugin.getComponentLogger();
+    private static final ConfigManager configManager = platform.getConfigManager();
+
+    private static final PropertyManager config = configManager.getConfig();
+
+    private static final FusionPaper fusion = platform.getFusion();
+
+    private static final Server server = plugin.getServer();
+
+    private static final PluginManager pluginManager = server.getPluginManager();
+
+    private static final Path dataPath = platform.getDataPath();
+
+    private static boolean isFolia() {
+        return ServerBuildInfo.buildInfo().isBrandCompatible(Key.key("papermc", "folia"));
+    }
 
     public static void sendCommand(@Nullable final CommandSender sender, @NotNull final String command, @NotNull final Map<String, String> placeholders) {
-        if (command.isEmpty()) return;
+        if (command.isEmpty()) {
+            return;
+        }
 
-        final Server server = plugin.getServer();
+        final String result = fusion.parse(sender, command, placeholders);
 
-        final String result = populatePlaceholders(sender, command, placeholders);
+        if (isFolia()) {
+            new FoliaScheduler(plugin, Scheduler.global_scheduler) {
+                @Override
+                public void run() {
+                    server.dispatchCommand(server.getConsoleSender(), result);
+                }
+            }.runNow();
 
-        new FoliaScheduler(plugin, Scheduler.global_scheduler) {
-            @Override
-            public void run() {
-                server.dispatchCommand(server.getConsoleSender(), result);
-            }
-        }.runNow();
+            return;
+        }
+
+        server.dispatchCommand(server.getConsoleSender(), result);
+    }
+
+    public static @NotNull String location(@NotNull final Location location) {
+        return location.getBlockX() + "," + location.getBlockY() + "," + location.getBlockZ();
     }
 
     public static void sendCommand(@NotNull final String command, @NotNull final Map<String, String> placeholders) {
@@ -77,38 +104,6 @@ public class MiscUtils {
 
         for (final ItemBuilder builder : builders) {
             items.add(builder.asItemStack(player));
-        }
-
-        dropItems(items, player);
-    }
-
-    public static void dropLegacyBuilders(@NotNull final List<LegacyItemBuilder> builders, @NotNull final Player player) {
-        if (builders.isEmpty()) return;
-
-        final boolean isPlaceholderAPIEnabled = Plugins.placeholder_api.isEnabled();
-
-        final List<ItemStack> items = new ArrayList<>();
-
-        for (final LegacyItemBuilder builder : builders) {
-            if (isPlaceholderAPIEnabled) {
-                final String displayName = builder.getDisplayName();
-
-                if (!displayName.isEmpty()) {
-                    builder.setDisplayName(PlaceholderAPI.setPlaceholders(player, displayName));
-                }
-
-                final List<String> displayLore = builder.getDisplayLore();
-
-                if (!displayLore.isEmpty()) {
-                    List<String> lore = new ArrayList<>();
-
-                    displayLore.forEach(line -> lore.add(PlaceholderAPI.setPlaceholders(player, line)));
-
-                    builder.setDisplayLore(lore);
-                }
-            }
-
-            items.add(builder.asItemStack());
         }
 
         dropItems(items, player);
@@ -158,37 +153,13 @@ public class MiscUtils {
         sendCommand(command, new HashMap<>());
     }
 
-    public static String populatePlaceholders(@Nullable final CommandSender sender, @NotNull String line, @NotNull final Map<String, String> placeholders) {
-        if (sender != null && Plugins.placeholder_api.isEnabled()) {
-            if (sender instanceof Player player) {
-                line = PlaceholderAPI.setPlaceholders(player, line);
-            }
-        }
-
-        if (!placeholders.isEmpty()) {
-            for (final Map.Entry<String, String> placeholder : placeholders.entrySet()) {
-
-                if (placeholder != null) {
-                    final String key = placeholder.getKey();
-                    final String value = placeholder.getValue();
-
-                    if (key != null && value != null) {
-                        line = line.replace(key, value).replace(key.toLowerCase(), value);
-                    }
-                }
-            }
-        }
-
-        return line;
-    }
-
     public static void janitor() {
-        if  (!Files.exists(dataPath.resolve("logs")) || !ConfigManager.getConfig().getProperty(ConfigKeys.log_to_file)) {
+        if  (!config.getProperty(CrateKeys.log_to_file) || !Files.exists(dataPath.resolve("logs"))) {
             return;
         }
 
-        FileKeys.crate_log.save();
-        FileKeys.key_log.save();
+        us.crazycrew.crazycrates.api.enums.Files.crate_log.save();
+        us.crazycrew.crazycrates.api.enums.Files.key_log.save();
     }
 
     public static double calculateWeight(final int chance, final int maxRange) {
@@ -224,22 +195,6 @@ public class MiscUtils {
         }.runDelayed(3L);
     }
 
-    public static @NotNull String location(@NotNull final Location location, final boolean getName) {
-        String name = getName ? location.getWorld().getName() : String.valueOf(location.getWorld().getUID());
-
-        return name + "," + location.getBlockX() + "," + location.getBlockY() + "," + location.getBlockZ();
-    }
-
-    /**
-     * Converts a {@link Location} without the world name.
-     *
-     * @param location {@link Location}
-     * @return {@link String}
-     */
-    public static @NotNull String location(@NotNull final Location location) {
-        return location(location, false);
-    }
-
     /**
      * Checks if the player's inventory is empty by checking if the first empty slot is -1.
      *
@@ -250,16 +205,9 @@ public class MiscUtils {
     }
 
     public static void save() {
-        YamlConfiguration data = FileKeys.data.getConfiguration();
-        YamlConfiguration location = FileKeys.locations.getConfiguration();
+        final YamlConfiguration data = FileKeys.data.getConfiguration();
 
         boolean isSave = false;
-
-        if (!location.contains("Locations")) {
-            location.set("Locations.Clear", null);
-
-            isSave = true;
-        }
 
         if (!data.contains("Players")) {
             data.set("Players.Clear", null);
@@ -279,65 +227,58 @@ public class MiscUtils {
     }
 
     // ElectronicBoy is the author.
-    public static @Nullable Map<Integer, ItemStack> removeMultipleItemStacks(@NotNull final Inventory inventory, @NotNull final ItemStack... items) {
-        if (items != null) {
-            Map<Integer, ItemStack> leftover = new HashMap<>();
+    public static void recycle(@NonNull final PlayerInventory inventory, @NonNull final ItemStack... items) {
+        if (items == null) {
+            fusion.log(Level.WARNING, "Items cannot be null!");
 
-            // TODO: optimization
-
-            for (int i = 0; i < items.length; i++) {
-                ItemStack item = items[i];
-
-                int toDelete = item.getAmount();
-
-                while (true) {
-                    // Paper start - Allow searching entire contents
-                    ItemStack[] toSearch = inventory.getContents();
-
-                    int first = getFirstItem(item, false, toSearch);
-                    // Paper end
-
-                    // Drat! we don't have this type in the inventory
-                    if (first == -1) {
-                        item.setAmount(toDelete);
-
-                        leftover.put(i, item);
-
-                        break;
-                    } else {
-                        ItemStack itemStack = inventory.getItem(first);
-
-                        if (itemStack != null) {
-                            int amount = itemStack.getAmount();
-
-                            if (amount <= toDelete) {
-                                toDelete -= amount;
-                                // clear the slot, all used up
-                                inventory.clear(first);
-                            } else {
-                                // split the stack and store
-                                itemStack.setAmount(amount - toDelete);
-
-                                inventory.setItem(first, itemStack);
-
-                                toDelete = 0;
-                            }
-                        }
-                    }
-
-                    // Bail when done
-                    if (toDelete <= 0) {
-                        break;
-                    }
-                }
-            }
-
-            return leftover;
-        } else {
-            if (MiscUtils.isLogging()) logger.warn("Items cannot be null.");
+            return;
         }
 
-        return null;
+        for (int i = 0; i < items.length; i++) {
+            final ItemStack item = items[i];
+
+            int toDelete = item.getAmount();
+
+            while (true) {
+                // Paper start - Allow searching entire contents
+                final ItemStack[] toSearch = inventory.getContents();
+
+                final int first = getFirstItem(item, false, toSearch);
+                // Paper end
+
+                // Drat! we don't have this type in the inventory
+                if (first == -1) {
+                    item.setAmount(toDelete);
+
+                    break;
+                } else {
+                    final ItemStack itemStack = inventory.getItem(first);
+
+                    if (itemStack != null) {
+                        int amount = itemStack.getAmount();
+
+                        if (amount <= toDelete) {
+                            toDelete -= amount;
+                            // clear the slot, all used up
+                            inventory.clear(first);
+                        } else {
+                            // split the stack and store
+                            itemStack.setAmount(amount - toDelete);
+
+                            inventory.setItem(first, itemStack);
+
+                            toDelete = 0;
+                        }
+                    }
+                }
+
+                // Bail when done
+                if (toDelete <= 0) {
+                    break;
+                }
+            }
+        }
+
     }
 
     /**
@@ -359,49 +300,25 @@ public class MiscUtils {
         return -1;
     }
 
-    public static void failedToTakeKey(@NotNull final CommandSender player, @NotNull final String crateName) {
-        if (MiscUtils.isLogging()) {
-            List.of(
-                    "An error has occurred while trying to take a key from a player.",
-                    "Player: " + player.getName(),
-                    "Key: " + crateName
-            ).forEach(logger::warn);
-
-            List.of(
-                    "=== === === === === === Crates === === === === === ===",
-                    "<red>An issue has occurred when trying to take a key.",
-                    "<red>A list of potential reasons",
-                    "",
-                    " <yellow>-> <light_purple>Not enough keys.",
-                    " <yellow>-> <light_purple>Key is in off hand.",
-                    "=== === === === === === Crates === === === === === ==="
-            ).forEach(player::sendRichMessage);
-        }
-    }
-
     public static long pickNumber(final long min, long max) {
         max++;
 
         try {
-            return min + getRandom().nextLong(max - min);
+            return min + ThreadLocalRandom.current().nextLong(max - min);
         } catch (IllegalArgumentException exception) {
             return min;
         }
     }
 
     public static int randomNumber(final int min, final int max) {
-        return min + getRandom().nextInt(max - min);
+        return min + ThreadLocalRandom.current().nextInt(max - min);
     }
 
     public static String randomUUID() {
         return UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     }
 
-    public static Random getRandom() {
-        return useDifferentRandom() ? ThreadLocalRandom.current() : new Random();
-    }
-
-    public static LegacyItemBuilder getRandomPaneColor() {
+    public static ItemBuilder getRandomPaneColor() {
         List<ItemType> panes = Arrays.asList(
                 ItemType.LIGHT_BLUE_STAINED_GLASS_PANE,
                 ItemType.MAGENTA_STAINED_GLASS_PANE,
@@ -419,7 +336,7 @@ public class MiscUtils {
                 ItemType.RED_STAINED_GLASS_PANE
         );
 
-        return new LegacyItemBuilder(plugin, panes.get(ThreadLocalRandom.current().nextInt(panes.size())));
+        return ItemBuilder.from(panes.get(ThreadLocalRandom.current().nextInt(panes.size())));
     }
 
     public static void addItem(@NotNull final Player player, @NotNull final ItemStack... items) {
@@ -447,20 +364,16 @@ public class MiscUtils {
         return slow;
     }
 
-    public static boolean useDifferentRandom() {
-        return ConfigManager.getConfig().getProperty(ConfigKeys.use_different_random);
-    }
-
     public static void registerPermission(@NotNull final String permission, @NotNull final String description, final boolean isDefault) {
         if (permission.isEmpty()) return;
 
         if (pluginManager.getPermission(permission) != null) {
-            if (isLogging()) logger.warn("Permission {} is already on the server. Pick a different name", permission);
+            fusion.log(Level.WARNING, "Permission %s is already on the server. Pick a different name", permission);
 
             return;
         }
 
-        if (isLogging()) logger.warn("Permission {} is registered", permission);
+        fusion.log(Level.WARNING, "Permission %s is registered!", permission);
 
         pluginManager.addPermission(new Permission(permission, description, isDefault ? PermissionDefault.TRUE : PermissionDefault.OP));
     }
@@ -469,36 +382,22 @@ public class MiscUtils {
         if (permission.isEmpty()) return;
 
         if (pluginManager.getPermission(permission) == null) {
-            if (isLogging()) logger.warn("Permission {} is not registered", permission);
+            fusion.log(Level.WARNING, "Permission %s is not registered!", permission);
 
             return;
         }
 
-        if (isLogging()) logger.warn("Permission {} is unregistered", permission);
+        fusion.log(Level.WARNING, "Permission %s is unregistered!", permission);
 
         pluginManager.removePermission(permission);
     }
 
-    private static final PluginManager pluginManager = plugin.getServer().getPluginManager();
-
     public static void registerPermissions() {
-        Arrays.stream(Permissions.values()).toList().forEach(permission -> {
-            Permission newPermission = new Permission(
-                    permission.getPermission(),
-                    permission.getDescription(),
-                    permission.isDefault(),
-                    permission.getChildren()
-            );
-
-            pluginManager.addPermission(newPermission);
-        });
-    }
-
-    public static boolean isLogging() {
-        return plugin.getFusion().isVerbose();
-    }
-
-    public static boolean isExcellentCratesEnabled() {
-        return pluginManager.isPluginEnabled("ExcellentCrates");
+        Arrays.stream(Permissions.values()).toList().forEach(permission -> pluginManager.addPermission(new Permission(
+                permission.getPermission(),
+                permission.getDescription(),
+                permission.isDefault(),
+                permission.getChildren()
+        )));
     }
 }

@@ -1,16 +1,18 @@
 package com.badbones69.crazycrates.paper.managers;
 
-import ch.jalu.configme.SettingsManager;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
 import com.badbones69.crazycrates.paper.api.events.PlayerReceiveKeyEvent;
-import com.badbones69.crazycrates.paper.utils.ItemUtils;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
+import com.badbones69.crazycrates.paper.utils.ItemUtil;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
-import org.bukkit.Location;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.core.utils.StringUtils;
+import com.ryderbelserion.fusion.paper.FusionPaper;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import org.bukkit.Server;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.PlayerInventory;
@@ -18,33 +20,42 @@ import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.Nullable;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.jspecify.annotations.NonNull;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import us.crazycrew.crazycrates.api.users.UserManager;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
-import java.text.NumberFormat;
 import java.util.*;
 
 public class BukkitUserManager extends UserManager {
 
-    private final CrazyCrates plugin = CrazyCrates.getPlugin();
+    private final PluginManager pluginManager;
+    private final CrazyCrates plugin;
+    private final Server server;
 
-    private final Server server = this.plugin.getServer();
-
-    private final PluginManager pluginManager = this.server.getPluginManager();
-
-    private final ComponentLogger logger = this.plugin.getComponentLogger();
-
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrateManager crateManager;
 
     private final FileKeys data = FileKeys.data;
+
+    private final FusionPaper fusion;
+
+    private final ConfigManager configManager;
+
+    public BukkitUserManager(@NonNull final CrazyCratesPaper platform, @NonNull final CrateManager crateManager) {
+        this.plugin = platform.getPlugin();
+        this.server = this.plugin.getServer();
+        this.pluginManager = this.server.getPluginManager();
+
+        this.configManager = platform.getConfigManager();
+        this.fusion = platform.getFusion();
+
+        this.crateManager = crateManager;
+    }
 
     @Override
     public Player getUser(@NotNull final UUID uuid) {
@@ -59,7 +70,7 @@ public class BukkitUserManager extends UserManager {
     @Override
     public void addVirtualKeys(@NotNull final UUID uuid, @NotNull final String crateName, final int amount) {
         if (isPlayerNull(uuid)) {
-            if (MiscUtils.isLogging()) this.logger.warn("Player with the uuid: {} is null.", uuid);
+            this.fusion.log(Level.WARNING, "Player with the uuid %s is null.", uuid);
 
             return;
         }
@@ -67,7 +78,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -76,13 +87,13 @@ public class BukkitUserManager extends UserManager {
 
         final Player player = getUser(uuid);
 
-        final int keys = getVirtualKeys(uuid, fileName);
-
         final YamlConfiguration configuration = this.data.getConfiguration();
 
         if (!configuration.contains("Players." + uuid + ".Name")) configuration.set("Players." + uuid + ".Name", player.getName());
 
-        configuration.set("Players." + uuid + "." + fileName, (Math.max((keys + amount), 0)));
+        final int clamp = getVirtualKeys(uuid, fileName) + Math.max(amount, 1);
+
+        configuration.set("Players." + uuid + "." + fileName, clamp);
 
         this.data.save();
     }
@@ -90,7 +101,7 @@ public class BukkitUserManager extends UserManager {
     @Override
     public void setKeys(@NotNull final UUID uuid, @NotNull final String crateName, final int amount) {
         if (isPlayerNull(uuid)) {
-            if (MiscUtils.isLogging()) this.logger.warn("Player with the uuid: {} is null.", uuid);
+            this.fusion.log(Level.WARNING, "Player with the uuid %s is null.", uuid);
 
             return;
         }
@@ -98,10 +109,12 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
+
+        final int clamp = Math.max(amount, 1);
 
         final String fileName = crate.getFileName();
 
@@ -110,7 +123,7 @@ public class BukkitUserManager extends UserManager {
         final YamlConfiguration configuration = this.data.getConfiguration();
 
         configuration.set("Players." + uuid + ".Name", player.getName());
-        configuration.set("Players." + uuid + "." + fileName, amount);
+        configuration.set("Players." + uuid + "." + fileName, clamp);
 
         this.data.save();
     }
@@ -122,7 +135,7 @@ public class BukkitUserManager extends UserManager {
     @Override
     public void addKeys(@NotNull final UUID uuid, @NotNull final String crateName, @NotNull final KeyType keyType, final int amount) {
         if (isPlayerNull(uuid)) {
-            if (MiscUtils.isLogging()) this.logger.warn("Player with the uuid {} is null.", uuid);
+            this.fusion.log(Level.WARNING, "Player with the uuid %s is null.", uuid);
 
             return;
         }
@@ -130,7 +143,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -139,15 +152,15 @@ public class BukkitUserManager extends UserManager {
 
         final Player player = getUser(uuid);
 
-        final SettingsManager config = ConfigManager.getConfig();
+        final PropertyManager pluginConfig = this.configManager.getConfig();
 
         switch (keyType) {
             case physical_key -> {
-                if (config.getProperty(ConfigKeys.give_virtual_keys_when_inventory_full) && MiscUtils.isInventoryFull(player) && crate.getCrateType() != CrateType.crate_on_the_go) {
+                if (pluginConfig.getProperty(CrateKeys.give_virtual_keys_when_inventory_full) && MiscUtils.isInventoryFull(player) && crate.getCrateType() != CrateType.crate_on_the_go) {
                     addVirtualKeys(uuid, fileName, amount);
 
-                    if (config.getProperty(ConfigKeys.notify_player_when_inventory_full)) {
-                        Messages.cannot_give_player_keys.sendMessage(player, Map.of(
+                    if (pluginConfig.getProperty(CrateKeys.notify_player_when_inventory_full)) {
+                        Message.command_cannot_give_player_keys.sendMessage(player, Map.of(
                                 "{keytype}", keyType.getFriendlyName(),
                                 "{amount}", String.valueOf(amount),
                                 "{player}", player.getName(),
@@ -158,7 +171,9 @@ public class BukkitUserManager extends UserManager {
                     return;
                 }
 
-                MiscUtils.dropItem(player, crate.getKey(amount, player), player.getLocation(), true);
+                final int clamp = Math.max(amount, 1);
+
+                MiscUtils.dropItem(player, crate.getKey(clamp, player), player.getLocation(), true);
             }
 
             case virtual_key -> addVirtualKeys(uuid, fileName, amount);
@@ -173,7 +188,7 @@ public class BukkitUserManager extends UserManager {
     @Override
     public int getPhysicalKeys(@NotNull final UUID uuid, @NotNull final String crateName) {
         if (isPlayerNull(uuid)) {
-            if (MiscUtils.isLogging()) this.logger.warn("Player with the uuid {} is null.", uuid);
+            this.fusion.log(Level.WARNING, "Player with the uuid %s is null.", uuid);
 
             return 0;
         }
@@ -181,7 +196,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return 0;
         }
@@ -191,9 +206,9 @@ public class BukkitUserManager extends UserManager {
         int keys = 0;
 
         for (final ItemStack item : player.getOpenInventory().getBottomInventory().getContents()) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (item == null || item.isEmpty()) continue;
 
-            if (ItemUtils.isSimilar(item, crate)) keys += item.getAmount();
+            if (ItemUtil.isSimilar(item, crate)) keys += item.getAmount();
         }
 
         return keys;
@@ -202,7 +217,7 @@ public class BukkitUserManager extends UserManager {
     @Override
     public boolean takeKeys(@NotNull final UUID uuid, @NotNull final String crateName, @NotNull final KeyType keyType, final int amount, final boolean checkHand) {
         if (isPlayerNull(uuid)) {
-            if (MiscUtils.isLogging()) this.logger.warn("Player with the uuid {} is null.", uuid);
+            this.fusion.log(Level.WARNING, "Player with the uuid %s is null.", uuid);
 
             return false;
         }
@@ -210,7 +225,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return false;
         }
@@ -219,99 +234,100 @@ public class BukkitUserManager extends UserManager {
 
         final Player player = getUser(uuid);
 
-        final CrateType crateType = crate.getCrateType();
+        //final CrateType crateType = crate.getCrateType();
+
+        int currentKeys = switch (keyType) {
+            case virtual_key -> getVirtualKeys(uuid, fileName);
+            case physical_key -> getPhysicalKeys(uuid, fileName);
+            default -> 1;
+        };
+
+        boolean isSafe = false;
 
         switch (keyType) {
             case physical_key -> {
-                int takeAmount = amount;
+                if (amount > currentKeys) {
+                    break;
+                }
 
-                final List<ItemStack> items = new ArrayList<>();
+                int copy = amount;
+
+                final List<ItemStack> origin = new ArrayList<>();
 
                 final EntityEquipment equipment = player.getEquipment();
 
+                final PlayerInventory inventory = player.getInventory();
+
                 if (checkHand) {
-                    items.add(equipment.getItemInMainHand());
-                    items.add(equipment.getItemInOffHand());
+                    origin.add(equipment.getItemInMainHand());
+                    origin.add(equipment.getItemInOffHand());
                 } else {
-                    items.addAll(Arrays.asList(player.getInventory().getContents()));
+                    origin.addAll(Arrays.asList(inventory.getContents()));
                 }
+
+                final List<ItemStack> items = origin.stream()
+                        .filter(Objects::nonNull)
+                        .filter(item -> !item.isEmpty())
+                        .filter(item -> ItemUtil.isSimilar(item, crate))
+                        .toList();
 
                 for (final ItemStack item : items) {
-                    if (item == null || !ItemUtils.isSimilar(item, crate)) {
-                        continue;
-                    }
+                    final int toDelete = item.getAmount();
 
-                    final int keyAmount = item.getAmount();
+                    if ((copy - toDelete) >= 0) {
+                        MiscUtils.recycle(inventory, item);
 
-                    if ((takeAmount - keyAmount) >= 0) {
-                        MiscUtils.removeMultipleItemStacks(player.getInventory(), item);
-
-                        if (crateType == CrateType.cosmic) addOpenedCrate(uuid, fileName, amount);
-
-                        takeAmount -= keyAmount;
+                        copy -= toDelete;
                     } else {
-                        item.setAmount(keyAmount - takeAmount);
+                        item.setAmount(toDelete - copy);
 
-                        if (crateType == CrateType.cosmic) addOpenedCrate(uuid, fileName, amount);
-
-                        takeAmount = 0;
+                        copy = 0;
                     }
 
-                    if (takeAmount <= 0) return true;
-                }
+                    if (copy <= 0) {
+                        isSafe = true;
 
-                // This needs to be done as player.getInventory().removeItem(ItemStack); does NOT remove from the offhand.
-                if (takeAmount > 0) {
-                    final ItemStack item = equipment.getItemInOffHand();
-
-                    if (ItemUtils.isSimilar(item, crate)) {
-                        final int keyAmount = item.getAmount();
-
-                        if ((takeAmount - keyAmount) >= 0) {
-                            equipment.setItemInOffHand(null);
-
-                            takeAmount -= keyAmount;
-
-                            if (crateType == CrateType.cosmic) addOpenedCrate(uuid, fileName, amount);
-                        } else {
-                            item.setAmount(keyAmount - takeAmount);
-
-                            if (crateType == CrateType.cosmic) addOpenedCrate(uuid, fileName, amount);
-
-                            takeAmount = 0;
-                        }
-
-                        if (takeAmount <= 0) return true;
+                        break;
                     }
                 }
             }
 
             case virtual_key -> {
-                final int keys = getVirtualKeys(uuid, fileName);
+                if (currentKeys < amount) {
+                    break;
+                }
 
                 final YamlConfiguration configuration = this.data.getConfiguration();
 
                 configuration.set("Players." + uuid + ".Name", player.getName());
 
-                final int newAmount = Math.max((keys - amount), 0);
+                final int newAmount = Math.max((currentKeys - amount), 0);
 
                 configuration.set("Players." + uuid + "." + fileName, newAmount < 1 ? null : newAmount);
 
-                if (crateType == CrateType.cosmic) addOpenedCrate(uuid, fileName, amount);
+                /*switch (crateType) {
+                   case cosmic, crate_on_the_go -> addOpenedCrate(uuid, fileName, amount);
+                }*/
 
                 this.data.save();
 
-                return true;
+                isSafe = true;
             }
 
-            case free_key -> {
-                return true;
-            }
+            case free_key -> isSafe = true;
         }
 
-        MiscUtils.failedToTakeKey(player, fileName);
+        if (!isSafe) {
+            Message.not_enough_keys.sendMessage(player, Map.of(
+                    "{required_amount}", String.valueOf(amount),
+                    "{key_amount}", String.valueOf(amount),
+                    "{amount}", String.valueOf(currentKeys),
+                    "{crate}", crate.getCrateName(),
+                    "{key}", crate.getKeyName()
+            ));
+        }
 
-        return false;
+        return isSafe;
     }
 
     @Override
@@ -319,7 +335,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return false;
         }
@@ -342,7 +358,7 @@ public class BukkitUserManager extends UserManager {
         boolean isSimilar = false;
 
         for (final ItemStack item : items) {
-            if (item == null || !ItemUtils.isSimilar(item, crate)) continue;
+            if (item == null || !ItemUtil.isSimilar(item, crate)) continue;
 
             isSimilar = true;
 
@@ -357,7 +373,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return false;
         }
@@ -367,25 +383,31 @@ public class BukkitUserManager extends UserManager {
         try {
             final YamlConfiguration configuration = this.data.getConfiguration();
 
-            if (keyType == KeyType.physical_key) {
-                if (configuration.contains("Offline-Players." + uuid + ".Physical." + fileName)) keys += configuration.getInt("Offline-Players." + uuid + ".Physical." + fileName);
+            return switch (keyType) {
+                case virtual_key -> {
+                    if (configuration.contains("Offline-Players." + uuid + "." + fileName)) keys += configuration.getInt("Offline-Players." + uuid + "." + fileName);
 
-                configuration.set("Offline-Players." + uuid + ".Physical." + fileName, keys);
+                    configuration.set("Offline-Players." + uuid + "." + fileName, keys);
 
-                this.data.save();
+                    this.data.save();
 
-                return true;
-            }
+                    yield true;
+                }
 
-            if (configuration.contains("Offline-Players." + uuid + "." + fileName)) keys += configuration.getInt("Offline-Players." + uuid + "." + fileName);
+                case physical_key -> {
+                    if (configuration.contains("Offline-Players." + uuid + ".Physical." + fileName)) keys += configuration.getInt("Offline-Players." + uuid + ".Physical." + fileName);
 
-            configuration.set("Offline-Players." + uuid + "." + fileName, keys);
+                    configuration.set("Offline-Players." + uuid + ".Physical." + fileName, keys);
 
-            this.data.save();
+                    this.data.save();
 
-            return true;
+                    yield true;
+                }
+
+                default -> false;
+            };
         } catch (final Exception exception) {
-            if (MiscUtils.isLogging()) this.logger.error("Could not add keys to offline player with uuid: {}", uuid, exception);
+            this.fusion.log(Level.WARNING, "Could not add keys to offline player with uuid: %s", exception, uuid);
 
             return false;
         }
@@ -396,7 +418,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return false;
         }
@@ -430,7 +452,7 @@ public class BukkitUserManager extends UserManager {
 
             return true;
         } catch (final Exception exception) {
-            if (MiscUtils.isLogging()) this.logger.error("Could not take keys from offline player with uuid: {}", uuid, exception);
+            this.fusion.log(Level.WARNING, "Could not take keys from offline player with uuid: %s", exception, uuid);
 
             return false;
         }
@@ -447,14 +469,14 @@ public class BukkitUserManager extends UserManager {
                 final String fileName = crate.getFileName();
 
                 if (configuration.contains("Offline-Players." + name + "." + fileName)) {
-                    final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.OFFLINE_PLAYER, 1);
+                    final int keys = getVirtualKeys(uuid, fileName);
+                    final int addedKeys = configuration.getInt("Offline-Players." + name + "." + fileName);
+
+                    final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.OFFLINE_PLAYER, addedKeys);
 
                     this.pluginManager.callEvent(event);
 
                     if (!event.isCancelled()) {
-                        final int keys = getVirtualKeys(uuid, fileName);
-                        final int addedKeys = configuration.getInt("Offline-Players." + name + "." + fileName);
-
                         configuration.set("Players." + uuid + "." + fileName, (Math.max((keys + addedKeys), 0)));
 
                         this.data.save();
@@ -477,104 +499,63 @@ public class BukkitUserManager extends UserManager {
         final YamlConfiguration configuration = this.data.getConfiguration();
 
         final UUID uuid = player.getUniqueId();
+        final String asString = uuid.toString();
 
-        if (!configuration.contains("Offline-Players." + uuid) || crates.isEmpty()) return;
+        final ConfigurationSection section = configuration.getConfigurationSection("Offline-Players");
+
+        if (section == null || crates.isEmpty()) return;
+
+        final ConfigurationSection user = section.getConfigurationSection(asString);
+
+        if (user == null) return;
 
         for (final Crate crate : crates) {
             final String fileName = crate.getFileName();
 
-            if (configuration.contains("Offline-Players." + uuid + "." + fileName)) {
-                final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.OFFLINE_PLAYER, 1);
-
-                this.pluginManager.callEvent(event);
-
-                if (event.isCancelled()) return;
-
-                int keysGiven = 0;
-
-                int amount = configuration.getInt("Offline-Players." + uuid + "." + fileName);
-
-                final boolean isCrateOnTheGo = crate.getCrateType() == CrateType.crate_on_the_go;
-
-                final Location location = player.getLocation();
-
-                while (keysGiven < amount) {
-                    if (isCrateOnTheGo && MiscUtils.isInventoryFull(player)) {
-                        new FoliaScheduler(this.plugin, location) {
-                            @Override
-                            public void run() {
-                                player.getWorld().dropItemNaturally(location, crate.getKey(amount, player));
-                            }
-                        }.runNow();
-
-                        break;
-                    }
-
-                    keysGiven++;
-                }
-
-                if (isCrateOnTheGo) {
-                    MiscUtils.dropItem(player, crate.getKey(amount, player), location, true);
-                } else {
-                    addVirtualKeys(uuid, fileName, amount);
-                }
-
-                // If keys given is greater or equal than, remove data.
-                if (keysGiven >= amount) configuration.set("Offline-Players." + uuid + "." + crate.getFileName(), null);
+            if (user.contains(fileName)) {
+                validate(player, crate, fileName, user, false);
             }
 
-            if (configuration.contains("Offline-Players." + uuid + ".Physical." + fileName)) {
-                final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.OFFLINE_PLAYER, 1);
-
-                this.pluginManager.callEvent(event);
-
-                if (event.isCancelled()) return;
-
-                int keysGiven = 0;
-
-                final int amount = configuration.getInt("Offline-Players." + uuid + ".Physical." + fileName);
-
-                final Location location = player.getLocation();
-
-                while (keysGiven < amount) {
-                    // If the inventory is full, drop the remaining keys then stop.
-                    if (MiscUtils.isInventoryFull(player)) {
-                        final int keysToDrop = amount - keysGiven;
-
-                        new FoliaScheduler(this.plugin, location) {
-                            @Override
-                            public void run() {
-                                player.getWorld().dropItemNaturally(location, crate.getKey(keysToDrop, player));
-                            }
-                        }.runNow();
-
-                        break;
-                    }
-
-                    keysGiven++;
-                }
-
-                // If the inventory not full, add to inventory.
-                MiscUtils.dropItem(player, crate.getKey(keysGiven, player), location, true);
-
-                // If keys given is greater or equal than, remove data.
-                if (keysGiven >= amount) configuration.set("Offline-Players." + uuid + ".Physical." + fileName, null);
+            if (user.contains("Physical.%s".formatted(fileName))) {
+                validate(player, crate, fileName, user, true);
             }
         }
 
-        final ConfigurationSection physicalSection = configuration.getConfigurationSection("Offline-Players." + uuid + ".Physical");
+        Optional.ofNullable(user.getConfigurationSection("Physical")).ifPresent(index -> {
+            if (index.getKeys(false).isEmpty()) {
+                user.set("Physical", null);
+            }
+        });
 
-        if (physicalSection != null) {
-            if (physicalSection.getKeys(false).isEmpty()) configuration.set("Offline-Players." + uuid + ".Physical", null);
-        }
-
-        final ConfigurationSection section = configuration.getConfigurationSection("Offline-Players." + uuid);
-
-        if (section != null) {
-            if (section.getKeys(false).isEmpty()) configuration.set("Offline-Players." + uuid, null);
+        if (user.getKeys(false).isEmpty()) {
+            configuration.set("Offline-Players.%s".formatted(uuid), null);
         }
 
         this.data.save();
+    }
+
+    public void validate(@NonNull final Player player, @NonNull final Crate crate, @NonNull final String fileName, @NonNull final ConfigurationSection index, final boolean isPhysical) {
+        final String path = !isPhysical ? fileName : "Physical.%s".formatted(fileName);
+        final int initial = index.getInt(path, 0);
+
+        if (index.contains(path) && initial <= 0) {
+            index.set(path, null);
+
+            return;
+        }
+
+        final PlayerReceiveKeyEvent event = new PlayerReceiveKeyEvent(player, crate, PlayerReceiveKeyEvent.KeyReceiveReason.OFFLINE_PLAYER, initial);
+
+        if (event.isCancelled()) {
+            return;
+        }
+
+        final boolean isMobileCrate = crate.getCrateType() == CrateType.crate_on_the_go;
+        final UUID uuid = player.getUniqueId();
+
+        addKeys(uuid, fileName, isPhysical || isMobileCrate ? KeyType.physical_key : KeyType.virtual_key, initial);
+
+        index.set(path, null);
     }
 
     @Override
@@ -587,7 +568,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return 0;
         }
@@ -600,7 +581,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -609,73 +590,39 @@ public class BukkitUserManager extends UserManager {
 
         final YamlConfiguration configuration = this.data.getConfiguration();
 
+        final ConfigurationSection section = configuration.getConfigurationSection("Players.%s".formatted(uuid));
+
+        if (section == null) return;
+
         final String fileName = crate.getFileName();
 
-        final boolean hasValue = configuration.contains("Players." + uuid + ".tracking." + fileName);
+        final ConfigurationSection trackingSection = section.contains("tracking") ? section.getConfigurationSection("tracking") : section.createSection("tracking");
 
-        int newAmount;
-
-        if (hasValue) {
-            newAmount = configuration.getInt("Players." + uuid + ".tracking." + fileName) + amount;
-
-            configuration.set("Players." + uuid + ".tracking." + fileName, newAmount);
-            configuration.set("Players." + uuid + ".tracking.total-crates", configuration.getInt("Players." + uuid + ".tracking.total-crates") + amount);
-
-            this.data.save();
-
+        if (trackingSection == null) {
             return;
         }
 
-        configuration.set("Players." + uuid + ".tracking.total-crates", configuration.getInt("Players." + uuid + ".tracking.total-crates", 0)+amount);
-        configuration.set("Players." + uuid + ".tracking." + fileName, amount);
+        final int trackedAmount = trackingSection.getInt(fileName, 0);
+
+        final int newAmount = trackedAmount + amount;
+
+        trackingSection.set(fileName, newAmount);
+
+        trackingSection.set("total-crates", trackingSection.getInt("total-crates", 0) + amount);
 
         this.data.save();
     }
 
     @Override
     public void addOpenedCrate(@NotNull final UUID uuid, @NotNull final String crateName) {
-        final Crate crate = isCrateInvalid(crateName);
-
-        if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
-
-            return;
-        }
-
-        if (!crate.isTrackingOpening()) return;
-
-        final String fileName = crate.getFileName();
-
-        final YamlConfiguration configuration = this.data.getConfiguration();
-
-        boolean hasValue = configuration.contains("Players." + uuid + ".tracking." + fileName);
-
-        int amount;
-
-        if (hasValue) {
-            amount = configuration.getInt("Players." + uuid + ".tracking." + fileName);
-
-            configuration.set("Players." + uuid + ".tracking." + fileName, amount + 1);
-            configuration.set("Players." + uuid + ".tracking.total-crates", configuration.getInt("Players." + uuid + ".tracking.total-crates") + 1);
-
-            this.data.save();
-
-            return;
-        }
-
-        amount = configuration.contains("Players." + uuid + ".tracking.total-crates") ? configuration.getInt("Players." + uuid + ".tracking.total-crates") + 1 : 1;
-
-        configuration.set("Players." + uuid + ".tracking.total-crates", amount);
-        configuration.set("Players." + uuid + ".tracking." + fileName, 1);
-
-        this.data.save();
+        addOpenedCrate(uuid, crateName, 1);
     }
 
     public int getCrateRespin(@NotNull final UUID uuid, @NotNull final String crateName) {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return 0;
         }
@@ -687,7 +634,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -705,7 +652,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return false;
         }
@@ -721,7 +668,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -745,7 +692,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return "";
         }
@@ -761,7 +708,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -787,7 +734,7 @@ public class BukkitUserManager extends UserManager {
         final Crate crate = isCrateInvalid(crateName);
 
         if (crate == null) {
-            if (MiscUtils.isLogging()) this.logger.warn("Crate {} doesn't exist.", crateName);
+            this.fusion.log(Level.WARNING, "Crate %s does not exist.", crateName);
 
             return;
         }
@@ -828,14 +775,12 @@ public class BukkitUserManager extends UserManager {
      * @param crate the crate
      * @return the itembuilder
      */
-    public LegacyItemBuilder addPlaceholders(@NotNull final LegacyItemBuilder itemBuilder, @NotNull final Crate crate) {
+    public ItemBuilder addPlaceholders(@NotNull final ItemBuilder itemBuilder, @NotNull final Player player, @NotNull final Crate crate) {
         final String fileName = crate.getFileName();
 
         if (fileName.isEmpty()) return itemBuilder;
 
-        final UUID uuid = itemBuilder.getPlayer();
-
-        if (uuid == null) return itemBuilder;
+        final UUID uuid = player.getUniqueId();
 
         final int virtualKeys = getVirtualKeys(uuid, fileName);
         final int physicalKeys = getPhysicalKeys(uuid, fileName);
@@ -844,15 +789,13 @@ public class BukkitUserManager extends UserManager {
 
         final int openedCrates = getCrateOpened(uuid, fileName);
 
-        final NumberFormat instance = NumberFormat.getNumberInstance();
-
-        return itemBuilder.addNamePlaceholder("%keys%", instance.format(virtualKeys))
-                .addNamePlaceholder("%keys_physical%", instance.format(physicalKeys))
-                .addNamePlaceholder("%keys_total%", instance.format(totalKeys))
-                .addNamePlaceholder("%crate_opened%", instance.format(openedCrates))
-                .addNamePlaceholder("%keys_raw%", String.valueOf(virtualKeys))
-                .addNamePlaceholder("%keys_physical_raw%", String.valueOf(physicalKeys))
-                .addNamePlaceholder("%keys_total_raw%", String.valueOf(totalKeys))
-                .addNamePlaceholder("%crate_opened_raw", String.valueOf(openedCrates));
+        return itemBuilder.addPlaceholder("%keys%", StringUtils.formatNumber(virtualKeys))
+                .addPlaceholder("%keys_physical%", StringUtils.formatNumber(physicalKeys))
+                .addPlaceholder("%keys_total%", StringUtils.formatNumber(totalKeys))
+                .addPlaceholder("%crate_opened%", StringUtils.formatNumber(openedCrates))
+                .addPlaceholder("%keys_raw%", String.valueOf(virtualKeys))
+                .addPlaceholder("%keys_physical_raw%", String.valueOf(physicalKeys))
+                .addPlaceholder("%keys_total_raw%", String.valueOf(totalKeys))
+                .addPlaceholder("%crate_opened_raw", String.valueOf(openedCrates));
     }
 }

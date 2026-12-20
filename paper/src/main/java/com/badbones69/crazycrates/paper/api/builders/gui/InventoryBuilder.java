@@ -1,27 +1,32 @@
 package com.badbones69.crazycrates.paper.api.builders.gui;
 
-import ch.jalu.configme.SettingsManager;
-import com.badbones69.common.config.beans.inventories.ItemPlacement;
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.managers.InventoryManager;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateMainMenu;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
-import com.ryderbelserion.fusion.paper.api.builders.gui.interfaces.GuiItem;
-import com.ryderbelserion.fusion.paper.api.builders.gui.types.BaseGui;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.core.utils.StringUtils;
+import com.ryderbelserion.fusion.paper.FusionPaper;
+import com.ryderbelserion.fusion.paper.builders.gui.GuiBuilder;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.sound.Sound;
-import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
-import java.text.NumberFormat;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.GuiKeys;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.beans.ButtonConfig;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.beans.ButtonPlacement;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import static java.util.regex.Matcher.quoteReplacement;
 
@@ -35,20 +40,27 @@ public abstract class InventoryBuilder {
 
     protected final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    protected final ComponentLogger logger = this.plugin.getComponentLogger();
+    protected final CrazyCratesPaper platform = this.plugin.getPlatform();
 
-    protected final CrateManager crateManager = this.plugin.getCrateManager();
+    protected final ConfigManager configManager = this.platform.getConfigManager();
 
-    protected final BukkitUserManager userManager = this.plugin.getUserManager();
+    protected final PropertyManager pluginConfig = this.configManager.getConfig();
 
-    protected final InventoryManager inventoryManager = this.plugin.getInventoryManager();
+    protected final FusionPaper fusion = this.platform.getFusion();
 
-    protected final SettingsManager config = ConfigManager.getConfig();
+    protected final CrateManager crateManager = this.platform.getCrateManager();
 
-    public void addMenuButton(@NotNull final Player player, @NotNull final Crate crate, @NotNull final BaseGui gui) {
-        if (!this.config.getProperty(ConfigKeys.enable_crate_menu)) return;
+    protected final BukkitUserManager userManager = this.platform.getUserManager();
 
-        final ItemPlacement placement = this.config.getProperty(ConfigKeys.menu_button_placement);
+    protected final CacheManager cacheManager = this.platform.getCacheManager();
+
+    protected final InventoryManager inventoryManager = this.platform.getInventoryManager();
+
+    public void addMenuButton(@NotNull final Player player, @NotNull final Crate crate, @NotNull final GuiBuilder gui) {
+        if (!this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) return;
+
+        final ButtonConfig config = this.pluginConfig.getProperty(GuiKeys.gui_menu_button);
+        final ButtonPlacement placement = config.getPlacement();
 
         final int row = placement.getRow();
         final int column = placement.getColumn();
@@ -57,9 +69,15 @@ public abstract class InventoryBuilder {
 
         final int safeRow = Math.min(row == -1 ? rows : row, rows);
 
-        gui.setItem(safeRow, column, new GuiItem(this.inventoryManager.getMenuButton(player), action -> {
-            if (this.config.getProperty(ConfigKeys.menu_button_override)) {
-                final List<String> commands = this.config.getProperty(ConfigKeys.menu_button_command_list);
+        final ItemStack itemStack = this.inventoryManager.getMenuButton(player);
+
+        if (itemStack.isEmpty()) {
+            return;
+        }
+
+        gui.addSlotAction(safeRow, column, itemStack, _ -> {
+            if (this.pluginConfig.getProperty(GuiKeys.menu_button_override)) {
+                final List<String> commands = this.pluginConfig.getProperty(GuiKeys.menu_button_command_list);
 
                 if (!commands.isEmpty()) {
                     commands.forEach(value -> {
@@ -71,7 +89,7 @@ public abstract class InventoryBuilder {
                     return;
                 }
 
-                if (MiscUtils.isLogging()) this.logger.warn("The property {} is empty, so no commands were run.", ConfigKeys.menu_button_command_list.getPath());
+                this.fusion.log(Level.WARNING, "The property %s is empty, so no commands were run.", "");
 
                 return;
             }
@@ -79,8 +97,8 @@ public abstract class InventoryBuilder {
             if (!crate.getCrateType().isGacha()) crate.playSound(player, player.getLocation(), "click-sound", "ui.button.click", Sound.Source.MASTER);
             else player.playSound(ItemRepo.BACK);
 
-            new CrateMainMenu(player, this.config.getProperty(ConfigKeys.inventory_name), this.config.getProperty(ConfigKeys.inventory_rows)).open();
-        }));
+            new CrateMainMenu(player, this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_name), this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_rows)).open();
+        });
     }
 
     public final String parse(@NotNull final Player player, @NotNull final String title) {
@@ -92,13 +110,11 @@ public abstract class InventoryBuilder {
 
         final UUID uuid = this.player.getUniqueId();
 
-        final NumberFormat instance = NumberFormat.getInstance();
+        String safe = option;
 
-        String clone = option;
-
-        for (Crate crate : this.crateManager.getUsableCrates()) {
+        for (final Crate crate : this.crateManager.getUsableCrates()) {
             final String fileName = crate.getFileName();
-            final String lowerCase = fileName.toLowerCase();
+            final String crateName = fileName.toLowerCase();
 
             final int virtual = this.userManager.getVirtualKeys(uuid, fileName);
             final int physical = this.userManager.getPhysicalKeys(uuid, fileName);
@@ -107,16 +123,18 @@ public abstract class InventoryBuilder {
 
             final int opened = this.userManager.getCrateOpened(uuid, fileName);
 
-            clone = clone.replaceAll("%" + lowerCase + "%", instance.format(virtual))
-                    .replaceAll("%" + lowerCase + "_physical%", instance.format(physical))
-                    .replaceAll("%" + lowerCase + "_total%", instance.format(total))
-                    .replaceAll("%" + lowerCase + "_opened%", instance.format(opened))
-                    .replaceAll("%" + lowerCase + "_raw%", String.valueOf(virtual))
-                    .replaceAll("%" + lowerCase + "_raw_physical%", String.valueOf(physical))
-                    .replaceAll("%" + lowerCase + "_raw_total%", String.valueOf(total))
-                    .replaceAll("%" + lowerCase + "_raw_opened%", String.valueOf(opened));
+            safe = this.fusion.replacePlaceholders(option, Map.of(
+                    "%{}%".replace("{}", crateName), StringUtils.formatNumber(virtual),
+                    "%{}_physical%".replace("{}", crateName), StringUtils.format(physical),
+                    "%{}_total%", StringUtils.format(total),
+                    "%{}_opened%", StringUtils.format(opened),
+                    "%{}_raw%", String.valueOf(virtual),
+                    "%{}_raw_physical", String.valueOf(physical),
+                    "%{}_raw_total%", String.valueOf(total),
+                    "%{}_raw_opened%", String.valueOf(opened)
+            ));
         }
 
-        return clone;
+        return safe;
     }
 }

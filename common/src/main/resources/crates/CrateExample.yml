@@ -1,8 +1,8 @@
 Crate:
-  # https://docs.crazycrew.us/docs/plugins/crazycrates/misc/crate-types
+  # https://docs.crazycrew.us/mods/crazycrates/faq/#5-what-are-the-crate-types
 
   # Make sure to check out the wiki for anything not explained here.
-  # https://docs.crazycrew.us/docs/category/crazycrates
+  # https://docs.crazycrew.us/mods/crazycrates/
 
   # See CosmicCrate.yml or CasinoCrate.yml to see how the Cosmic/Casino CrateType works.
   CrateType: CSGO
@@ -25,9 +25,7 @@ Crate:
   opening-command:
     # If the commands should be sent or not.
     toggle: false
-    # The commands to run when the crate opens.
-    # Supports all placeholderapi placeholders
-    # Supports %prefix which returns our prefix, %player% which uses the player name
+    # Available Placeholders: %prefix%, %player% (PlaceholderAPI included)
     commands:
       - "put your command here."
   sound:
@@ -36,7 +34,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use.
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "block.note_block.xylophone"
       # The volume of the pitch.
       volume: 1.0
@@ -47,7 +45,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use. Custom sounds from texture packs are supported!
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "ui.button.click"
       # The volume of the pitch.
       volume: 1.0
@@ -58,7 +56,7 @@ Crate:
       # If sound should be enabled or not.
       toggle: true
       # The type of sound to use. Custom sounds from texture packs are supported!
-      # https://minecraft.wiki/w/Sounds.json#Java_Edition_values
+      # https://mudkipdev.github.io/minecraft-sound-explorer/
       value: "entity.player.levelup"
       # The volume of the pitch.
       volume: 1.0
@@ -76,11 +74,42 @@ Crate:
     # This defines whether we should track how many times players opened this crate
     # True means track, False means don't track.
     Tracking-Crate-Opening: false
+    # Should players be knocked back if they don't have keys?
+    Knock-Back: true
+    # A list of worlds the crate can't work in.
+    Disabled-Worlds: []
+    # Crate requirements.
+    Requirements:
+      # Key requirements.
+      Key:
+        # The sound section.
+        Sound:
+          # Should a sound be played if they have no key?
+          Toggle: true
+          # https://mudkipdev.github.io/minecraft-sound-explorer/
+          Name: "entity.villager.no"
     # Handles settings related to the border
     Border:
       # Settings related to the glass border
       Glass-Border:
-        Toggle: true # Should the glass border be enabled?
+        # Should the glass border be enabled?
+        Toggle: true
+        # Should AIR be set to these slots?
+        # This makes sure that items do not overflow to the navigation row.
+        # If you set this to false, pagination will not function properly if you still want pagination.
+        # Default: True
+        Air: True
+    CSGO:
+      # Sets a static material in the csgo crate in slot 4 and 22
+      # This is above and below the prize and only shows up when the crate ends.
+      #
+      # Set this to blank to have it populate with glass.
+      Finished-Material: "iron_ingot"
+      # Sets a static material in the csgo crate in slot 4 and 22
+      # This is above and below the prize.
+      #
+      # Set this to blank to have it populate with glass.
+      Cycle-Material: "gold_ingot"
     # Broadcast a message to the server
     Broadcast:
       # If the messages should be sent.
@@ -106,6 +135,12 @@ Crate:
         Max-Cap: 20
   # Item the crate is in the GUI
   Item: "diamond"
+  # This allows use of the components list below.
+  Hide-Flags: false
+  # The types of components to hide.
+  # https://jd.papermc.io/paper/io/papermc/paper/registry/keys/DataComponentTypeKeys.html, Grab the value from the description without minecraft:
+  Components:
+    - "enchantments"
   # The custom model data of the item, -1 is disabled.
   Custom-Model-Data: -1
   # The item model, Mojang introduced this in 1.21.4... this replaces custom model data!
@@ -115,8 +150,9 @@ Crate:
     Namespace: ""
     # The id i.e. emerald_helmet
     Id: ""
-  # If the crate in the main /crates is glowing or not.
-  Glowing: false
+  # Should the item glow?
+  # Available Types: add_glow, remove_glow, none
+  Glowing: "none"
   # Name of the item in the GUI.
   Name: "<bold><green>Basic Crate</bold>"
   # The lore of the item in the GUI.
@@ -213,8 +249,14 @@ Crate:
       Namespace: ""
       # The id i.e. emerald_helmet
       Id: ""
-    # Makes the key look enchanted.
-    Glowing: true
+    # Should the item glow?
+    # Available Types: add_glow, remove_glow, none
+    Glowing: "add_glow"
+    # Settings related to item flags.
+    flags:
+      # A list of components to hide on the key! I've linked a more detailed explanation below!
+      # https://docs.crazycrew.us/mods/crazycrates/faq/#2-hideitemflags-no-longer-works-what-do-i-use-now
+      components: []
   # Settings for the holograms.
   Hologram:
     # Toggle on and off the holograms for the crates.
@@ -234,6 +276,32 @@ Crate:
     # Note: MiniMessage or Color Codes being supported is depending on the 'holograms' plugin.
     Message:
       - "<bold><green>Basic Crate</bold>"
+  # The buttons section.
+  # All items here are *applied* before prizes, and count as static items.
+  buttons:
+    "1":
+      key: "redglass"
+      slot:
+        - 0
+        - 3
+        - 5
+    "2":
+      key: "redglass"
+      slot: 9
+
+    "3":
+      key: "redglass"
+      slot: 8
+    "4":
+      key: "redglass"
+      slot: 17
+
+    "5":
+      key: "redglass"
+      slot: 45
+    "6":
+      key: "redglass"
+      slot: 53
   # All the prizes that can be obtained in the Crate.
   # These prizes do not require any extra configuration
   # They will give the prizes based on what's already below.
@@ -267,6 +335,8 @@ Crate:
       # Skull: "7129"
       Items:
         "1":
+          # The name of the item.
+          name: "<gold>BadBones69"
           # The item material.
           material: "player_head"
           # Per item settings.
@@ -274,8 +344,6 @@ Crate:
             # The player name/texture to display.
             # https://minecraft-heads.com/
             player: "1ee3126ff2c343da525eef2b93272b9fed36273d0ea08c2616b80009948ad57e"
-          # The name of the item.
-          name: "<gold>BadBones69"
     "2":
       # The name of the item to display in the gui.
       DisplayName: "<red>Diamond Sword"
@@ -303,10 +371,10 @@ Crate:
       # The list of items to win.
       Items:
         "1":
-          # The item material.
-          material: "diamond_sword"
           # The name of the item.
           name: "<red>Diamond Sword"
+          # The item material.
+          material: "diamond_sword"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -319,7 +387,7 @@ Crate:
       DisplayEnchantments:
         - "protection:5"
         - "unbreaking:3"
-      # https://docs.crazycrew.us/docs/plugins/crazycrates/guides/prizes/items/armor-trim
+      # https://docs.crazycrew.us/mods/crazycrates/reference/prizes/items/tools/trim/
       DisplayTrim:
         # The list of materials to use can be found on the link above
         Material: "quartz"
@@ -348,10 +416,14 @@ Crate:
       # The list of items to win.
       Items:
         "1":
-          # The item material.
-          material: "diamond_helmet"
           # The name of the item.
           name: "<red>Diamond Helmet"
+          # The item material.
+          material: "diamond_helmet"
+          # The types of components to hide.
+          # https://jd.papermc.io/paper/io/papermc/paper/registry/keys/DataComponentTypeKeys.html, Grab the value from the description without minecraft:
+          hidden-components:
+            - "enchantments"
           # Per item settings.
           settings:
             # Trim settings.
@@ -397,6 +469,11 @@ Crate:
         "1":
           # The item material.
           material: "enchanted_book"
+          # This allows use of the components list below.
+          hide-flags: false
+          # The types of components to hide.
+          components:
+            - "enchantments"
           # The configuration section for enchantments, minecraft: is not needed in front of the enchantment.
           # A list of enchantments https://jd.papermc.io/paper/1.21.4/io/papermc/paper/registry/keys/EnchantmentKeys.html
           # enchantment: amount
@@ -479,6 +556,8 @@ Crate:
       # The list of items to win.
       Items:
         "1":
+          # The name of the item.
+          name: "<green>Fancy Shield"
           # The item material.
           material: "shield"
           # Per item settings.
@@ -491,22 +570,32 @@ Crate:
               gradient_up: "light_gray"
               base: "white"
               flower: "light_blue"
-    "7":
+    # The name of the prize.
+    "muscleman":
       # The name of the item to display in the gui.
-      DisplayName: "<red>Red Potion"
+      DisplayName: "<red>Muscle Man Potion"
       # The item to display in the gui.
       DisplayItem: "potion"
+      # The potions to display in the gui.
+      DisplayPotions:
+        # The internal identifier, which can be anything as long as it's not a duplicate.
+        "strength_potion":
+          # The duration of the potion effect.
+          duration: 10
+          # The name of the potion effect.
+          type: "strength"
+          # The level of the potion effect.
+          level: 3
+          # The potion style settings.
+          style:
+            # Should the icon show in the inventory?
+            icon: false
+            # Should there be an ambient effect for the player?
+            ambient: false
+            # Should the particles show around the player?
+            particles: false
       # Prize display preview settings
       Settings:
-        # The custom model data of the item, -1 is disabled.
-        Custom-Model-Data: -1
-        # The item model, Mojang introduced this in 1.21.4... this replaces custom model data!
-        # Set this to blank for it to do nothing.
-        Model:
-          # The namespace i.e. nexo
-          Namespace: ""
-          # The id i.e. emerald_helmet
-          Id: ""
         # The rgb used for the potion.
         RGB: '229,164,229'
         # Color: RED
@@ -516,10 +605,31 @@ Crate:
       Weight: 15.0
       # The list of items to win.
       Items:
-        "1":
+        # The name of the item, good for identification internally and externally.
+        "strength_potion":
+          # The name of the item.
+          name: "<red>Muscle Man Potion"
           # The item material.
           material: "potion"
           # Per item settings.
           settings:
             # The rgb of the item.
             rgb: "229,164,229"
+            # The potion settings.
+            potions:
+              # The internal identifier, which can be anything as long as it's not a duplicate.
+              "strength_potion":
+                # The duration of the potion effect.
+                duration: 10
+                # The name of the potion effect.
+                type: "strength"
+                # The level of the potion effect.
+                level: 3
+                # The potion style settings.
+                style:
+                  # Should the icon show in the inventory?
+                  icon: false
+                  # Should there be an ambient effect for the player?
+                  ambient: false
+                  # Should the particles show around the player?
+                  particles: false

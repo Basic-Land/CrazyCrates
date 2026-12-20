@@ -1,20 +1,24 @@
 package com.badbones69.crazycrates.paper.listeners.crates;
 
-import ch.jalu.configme.SettingsManager;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.cache.objects.ActiveCrate;
+import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
+import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
+import us.crazycrew.crazycrates.api.config.impl.types.config.gui.GuiKeys;
+import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.CrazyCrates;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.events.CrateInteractEvent;
 import com.badbones69.crazycrates.paper.api.events.KeyCheckEvent;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.crates.CrateLocation;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.managers.InventoryManager;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateMainMenu;
-import com.badbones69.crazycrates.paper.utils.ItemUtils;
+import com.badbones69.crazycrates.paper.utils.ItemUtil;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
@@ -32,22 +36,30 @@ import org.jetbrains.annotations.NotNull;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 import us.crazycrew.crazycrates.api.enums.types.KeyType;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 public class CrateInteractListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
+
+    private final CacheManager cacheManager = this.platform.getCacheManager();
+
+    private final ConfigManager configManager = this.platform.getConfigManager();
+
+    private final PropertyManager pluginConfig = this.configManager.getConfig();
+
     private final Server server = this.plugin.getServer();
 
     private final PluginManager pluginManager = this.server.getPluginManager();
 
-    private final InventoryManager inventoryManager = this.plugin.getInventoryManager();
+    private final InventoryManager inventoryManager = this.platform.getInventoryManager();
 
-    private final SettingsManager config = ConfigManager.getConfig();
+    private final CrateManager crateManager = this.platform.getCrateManager();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
-
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
+    private final BukkitUserManager userManager = this.platform.getUserManager();
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onCrateInteract(final CrateInteractEvent event) {
@@ -60,19 +72,25 @@ public class CrateInteractListener implements Listener {
         final CrateLocation crateLocation = event.getCrateLocation();
         final Crate crate = crateLocation.getCrate();
 
+        final CrateType crateType = crate.getCrateType();
+
         final Action action = event.getAction();
 
         switch (action) {
             case LEFT_CLICK_BLOCK, LEFT_CLICK_AIR -> {
-                if (crate.getCrateType() == CrateType.menu) {
+                if (crateType.equals(CrateType.menu)) {
                     preview(player, crate, true);
 
                     return;
                 }
 
-                final boolean isLeftClickToPreview = this.config.getProperty(ConfigKeys.crate_physical_interaction);
+                if (this.pluginConfig.getProperty(CrateKeys.crate_physical_interaction)) { // left click to preview
+                    preview(player, crate, false);
 
-                if (isLeftClickToPreview) { // left click to preview
+                    return;
+                }
+
+                if (crateType.equals(CrateType.crate_on_the_go)) {
                     preview(player, crate, false);
 
                     return;
@@ -83,15 +101,19 @@ public class CrateInteractListener implements Listener {
             }
 
             case RIGHT_CLICK_BLOCK, RIGHT_CLICK_AIR -> {
-                if (crate.getCrateType() == CrateType.menu) {
+                if (crateType.equals(CrateType.menu)) {
                     preview(player, crate, true);
 
                     return;
                 }
 
-                final boolean isRightClickToOpen = this.config.getProperty(ConfigKeys.crate_physical_interaction);
+                if (this.pluginConfig.getProperty(CrateKeys.crate_physical_interaction)) { // right click to open
+                    if (crateType.equals(CrateType.crate_on_the_go)) {
+                        preview(player, crate, false);
 
-                if (isRightClickToOpen) { // right click to open
+                        return;
+                    }
+
                     openCrate(player, crateLocation, crate);
 
                     return;
@@ -104,17 +126,53 @@ public class CrateInteractListener implements Listener {
     }
 
     private void openCrate(@NotNull final Player player, @NotNull final CrateLocation crateLocation, @NotNull final Crate crate) {
+        final Location location = crateLocation.getLocation();
+        final String fancyName = crate.getCrateName();
+
+        final UUID uuid = player.getUniqueId();
+
+        if (this.cacheManager.hasOpeningCrate(uuid)) { // if the player trying to interact again is the one currently opening.
+            final Optional<ActiveCrate> index = this.cacheManager.getActiveCrate(uuid);
+
+            if (index.isPresent()) {
+                final ActiveCrate value = index.get();
+
+                if (value.getLocationAsString().equals(crateLocation.getLocationAsString())) {
+                    Message.crate_already_opened.sendMessage(player, "{crate}", fancyName);
+
+                    return;
+                }
+            }
+        }
+
+        final CrateType crateType = crate.getCrateType();
+
+        // QuadCrate spawns a schematic, so we want to check this as it can break shit.
+        // QuickCrate shows an item, so if that toggle enabled. don't let them use it at the same time.
+        if (!this.cacheManager.hasOpeningCrate(uuid) &&
+                crateType.equals(CrateType.quad_crate) ||
+                crateType.equals(CrateType.quick_crate) && this.pluginConfig.getProperty(CrateKeys.show_quickcrate_item)) { // only runs if the player is not in the map, avoids double-dipping
+            final Optional<ActiveCrate> index = this.cacheManager.getActiveCrateByLocation(location); // checks the map for all locations that match.
+
+            if (index.isPresent()) {
+                final ActiveCrate value = index.get();
+
+                if (value.getLocationAsString().equals(crateLocation.getLocationAsString())) { // checks if location matches, and returns!
+                    Message.crate_already_used.sendMessage(player, "{crate}", fancyName);
+
+                    return;
+                }
+            }
+        }
+
         final KeyCheckEvent key = new KeyCheckEvent(player, crateLocation);
 
         this.pluginManager.callEvent(key);
 
         if (key.isCancelled()) return;
 
-        final Location location = crateLocation.getLocation();
-
-        boolean hasKey = false;
         boolean isPhysical = false;
-        boolean useQuickCrateAgain = false;
+        boolean hasKey = false;
 
         final int requiredKeys = crate.getRequiredKeys();
 
@@ -122,18 +180,8 @@ public class CrateInteractListener implements Listener {
 
         final int totalKeys = this.userManager.getTotalKeys(player.getUniqueId(), fileName);
 
-        final String fancyName = crate.getCrateName();
-
-        if (requiredKeys > 0 && totalKeys < requiredKeys) {
-            Messages.not_enough_keys.sendMessage(player, Map.of(
-                "{required_amount}", String.valueOf(requiredKeys),
-                "{key_amount}", String.valueOf(requiredKeys), // deprecated, remove in next major version of minecraft.
-                "{amount}", String.valueOf(totalKeys),
-                "{key}", crate.getKeyName(),
-                "{crate}", fancyName
-            ));
-
-            lackingKey(player, crate, location, false);
+        if (requiredKeys > 0 && totalKeys < requiredKeys) { //todo() this, and the checks below should be combined. this is weird lol
+            lackingKey(player, crate, location, totalKeys, requiredKeys);
 
             key.setCancelled(true);
 
@@ -142,73 +190,61 @@ public class CrateInteractListener implements Listener {
 
         final ItemStack itemStack = player.getInventory().getItemInMainHand();
 
-        if (this.config.getProperty(ConfigKeys.physical_accepts_physical_keys) && crate.getCrateType() != CrateType.crate_on_the_go && ItemUtils.isSimilar(itemStack, crate)) {
+        if (this.pluginConfig.getProperty(CrateKeys.physical_accepts_physical_keys) && crate.getCrateType() != CrateType.crate_on_the_go && ItemUtil.isSimilar(itemStack, crate)) {
             hasKey = true;
             isPhysical = true;
-        } else if (this.config.getProperty(ConfigKeys.physical_accepts_virtual_keys) && this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1) {
+        } else if (this.pluginConfig.getProperty(CrateKeys.physical_accepts_virtual_keys) && this.userManager.getVirtualKeys(player.getUniqueId(), fileName) >= 1) {
             hasKey = true;
         }
 
-        if (hasKey) {
-            // Checks if the player uses the quick crate again.
-            if (this.crateManager.isInOpeningList(player) && this.crateManager.getOpeningCrate(player).getCrateType() == CrateType.quick_crate && this.crateManager.isCrateInUse(player) && this.crateManager.getCrateInUseLocation(player).equals(crateLocation.getLocation())) {
-                useQuickCrateAgain = true;
-            }
+        final KeyType keyType = isPhysical ? KeyType.physical_key : KeyType.virtual_key;
 
-            if (!useQuickCrateAgain) {
-                if (this.crateManager.isInOpeningList(player)) {
-                    Messages.already_opening_crate.sendMessage(player, "{crate}", fancyName);
+        if (!hasKey) {
+            lackingKey(player, crate, location, totalKeys, 1);
 
-                    return;
-                }
-
-                if (this.crateManager.getCratesInUse().containsValue(crateLocation.getLocation())) {
-                    Messages.crate_in_use.sendMessage(player, "{crate}", fancyName);
-
-                    return;
-                }
-            }
-
-            if (MiscUtils.isInventoryFull(player)) {
-                Messages.inventory_not_empty.sendMessage(player, "{crate}", fancyName);
-
-                return;
-            }
-
-            if (useQuickCrateAgain) this.crateManager.endQuickCrate(player, crateLocation.getLocation(), crate, true);
-
-            final KeyType keyType = isPhysical ? KeyType.physical_key : KeyType.virtual_key;
-
-            // Only cosmic crate type uses this method.
-            if (crate.getCrateType() == CrateType.cosmic) this.crateManager.addPlayerKeyType(player, keyType);
-
-            this.crateManager.addPlayerToOpeningList(player, crate);
-
-            this.crateManager.openCrate(player, crate, keyType, location, false, true, EventType.event_crate_opened);
+            key.setCancelled(true);
 
             return;
         }
 
-        lackingKey(player, crate, location, true);
+        if (MiscUtils.isInventoryFull(player)) {
+            Message.inventory_not_empty.sendMessage(player, "{crate}", fancyName);
 
-        key.setCancelled(true);
+            this.crateManager.endCrate(crate, player);
+
+            return;
+        }
+
+        // Only cosmic crate type uses this method.
+        if (crate.getCrateType() == CrateType.cosmic) this.crateManager.addPlayerKeyType(player, keyType);
+
+        this.crateManager.openCrate(
+                player,
+                crate,
+                keyType,
+                location,
+                false,
+                true,
+                EventType.event_crate_opened
+        );
     }
 
-    private void lackingKey(@NotNull final Player player, @NotNull final Crate crate, @NotNull final Location location, final boolean sendMessage) {
-        final String keyName = crate.getKeyName();
-
+    private void lackingKey(@NotNull final Player player, @NotNull final Crate crate, @NotNull final Location location, final int currentKeys, final int amount) {
         if (crate.getCrateType() != CrateType.crate_on_the_go) {
-            if (this.config.getProperty(ConfigKeys.knock_back)) {
+            if (crate.isKnockBackEnabled()) {
                 knockback(player, location);
             }
 
-            if (this.config.getProperty(ConfigKeys.need_key_sound_toggle)) {
-                player.playSound(Sound.sound(Key.key(this.config.getProperty(ConfigKeys.need_key_sound)), Sound.Source.MASTER, 1f, 1f));
+            if (crate.isPlaySound()) {
+                player.playSound(Sound.sound(Key.key(crate.getSound()), Sound.Source.MASTER, 1f, 1f));
             }
 
-            if (sendMessage) Messages.no_keys.sendMessage(player, Map.of(
-                "{crate}", crate.getCrateName(),
-                "{key}", keyName
+            Message.not_enough_keys.sendMessage(player, Map.of(
+                    "{required_amount}", String.valueOf(amount),
+                    "{key_amount}", String.valueOf(amount),
+                    "{amount}", String.valueOf(currentKeys),
+                    "{crate}", crate.getCrateName(),
+                    "{key}", crate.getKeyName()
             ));
         }
     }
@@ -227,21 +263,22 @@ public class CrateInteractListener implements Listener {
 
     private void preview(@NotNull final Player player, @NotNull final Crate crate, final boolean skipTypeCheck) {
         if (skipTypeCheck || crate.getCrateType() == CrateType.menu) {
+
             // this is to stop players in QuadCrate to not be able to try and open a crate set to a menu.
-            if (!this.crateManager.isInOpeningList(player) && this.config.getProperty(ConfigKeys.enable_crate_menu)) {
+            if (!this.cacheManager.hasOpeningCrate(player.getUniqueId()) && this.pluginConfig.getProperty(GuiKeys.is_crate_menu_enabled)) {
                 new CrateMainMenu(
                         player,
-                        this.config.getProperty(ConfigKeys.inventory_name),
-                        this.config.getProperty(ConfigKeys.inventory_rows)
+                        this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_name),
+                        this.pluginConfig.getProperty(GuiKeys.crate_menu_inventory_rows)
                 ).open();
             } else {
-                Messages.feature_disabled.sendMessage(player);
+                Message.feature_disabled.sendMessage(player);
             }
         } else {
             if (crate.isPreviewEnabled()) {
                 this.inventoryManager.openNewCratePreview(player, crate);
             } else {
-                Messages.preview_disabled.sendMessage(player, "{crate}", crate.getCrateName());
+                Message.preview_disabled.sendMessage(player, "{crate}", crate.getCrateName());
             }
         }
     }

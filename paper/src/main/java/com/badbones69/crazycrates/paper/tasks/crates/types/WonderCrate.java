@@ -5,13 +5,16 @@ import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.gui.GuiSettings;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.core.api.enums.Level;
+import com.ryderbelserion.fusion.core.utils.StringUtils;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import net.kyori.adventure.sound.Sound;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
@@ -27,12 +30,12 @@ import java.util.UUID;
 
 public class WonderCrate extends CrateBuilder {
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrateManager crateManager = this.platform.getCrateManager();
 
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
+    private final BukkitUserManager userManager = this.platform.getUserManager();
 
-    public WonderCrate(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        super(crate, player, size);
+    public WonderCrate(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size) {
+        super(crate, player, location, size);
     }
 
     private final Inventory inventory = getInventory();
@@ -41,20 +44,17 @@ public class WonderCrate extends CrateBuilder {
     private final Crate crate = getCrate();
 
     @Override
-    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, @Nullable final EventType eventType) {
-        // Crate event failed, so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
-            return;
-        }
-
+    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, @Nullable final EventType eventType) {
         final String fileName = this.crate.getFileName();
 
-        final boolean keyCheck = this.userManager.takeKeys(this.uuid, fileName, type, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, checkHand);
+        // Crate event failed, so we return.
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType, event -> {
+            if (!this.userManager.takeKeys(this.uuid, fileName, type, amount, checkHand)) {
+                this.crateManager.endCrate(this.crate, this.player);
 
-        if (!keyCheck) {
-            // Remove from an opening list.
-            this.crateManager.removePlayerFromOpeningList(getPlayer());
-
+                event.setCancelled(true);
+            }
+        })) {
             return;
         }
 
@@ -90,15 +90,15 @@ public class WonderCrate extends CrateBuilder {
                     other.add(this.slot1);
                     other.add(this.slot2);
 
-                    final ItemStack material = new LegacyItemBuilder(plugin, crate.isGlassBorderToggled() ? ItemType.BLACK_STAINED_GLASS_PANE : ItemType.AIR).setDisplayName(" ").asItemStack();
+                    final ItemStack material = ItemBuilder.from(crate.isGlassBorderToggled() ? ItemType.BLACK_STAINED_GLASS_PANE : ItemType.AIR).withDisplayName(" ").asItemStack();
 
                     setItem(this.slot1, material);
                     setItem(this.slot2, material);
 
-                    for (String slot : slots) {
+                    for (final String slot : slots) {
                         this.prize = crate.pickPrize(player);
 
-                        setItem(Integer.parseInt(slot), this.prize.getDisplayItem(player, crate));
+                        StringUtils.tryParseInt(slot).ifPresentOrElse(number -> setItem(number.intValue(), this.prize.getDisplayItem(player, crate)), () -> fusion.log(Level.WARNING, "Failed to find parse slot %s for WonderCrate as it is not a number.", slot));
                     }
 
                     playSound("cycle-sound", Sound.Source.MASTER, "block.note_block.xylophone");
@@ -120,14 +120,14 @@ public class WonderCrate extends CrateBuilder {
                 player.openInventory(getInventory());
 
                 if (this.full > 100) {
-                    crateManager.endCrate(player);
+                    crateManager.endCrate(crate, player);
 
                     player.closeInventory(InventoryCloseEvent.Reason.UNLOADED);
 
                     if (crate.isCyclePrize() && !PrizeManager.isCapped(crate, player)) { // re-open this menu
                         new CrateSpinMenu(player, new GuiSettings(crate, prize, FileKeys.respin_gui.getConfiguration())).open();
 
-                        crateManager.removePlayerFromOpeningList(player);
+                        cacheManager.removeActiveCrate(uuid);
 
                         return;
                     } else {
@@ -142,7 +142,7 @@ public class WonderCrate extends CrateBuilder {
 
                     playSound("stop-sound", Sound.Source.MASTER, "entity.player.levelup");
 
-                    crateManager.removePlayerFromOpeningList(player);
+                    cacheManager.removeActiveCrate(uuid);
 
                     return;
                 }

@@ -7,8 +7,9 @@ import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
 import com.badbones69.crazycrates.paper.api.objects.gui.GuiSettings;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
 import net.kyori.adventure.sound.Sound;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
@@ -27,8 +28,8 @@ import java.util.HashMap;
 
 public class WheelCrate extends CrateBuilder {
 
-    public WheelCrate(@NotNull final Crate crate, @NotNull final Player player, final int size) {
-        super(crate, player, size);
+    public WheelCrate(@NotNull final Crate crate, @NotNull final Player player, @NotNull final Location location, final int size) {
+        super(crate, player, location, size);
     }
 
     private final Inventory inventory = getInventory();
@@ -39,20 +40,17 @@ public class WheelCrate extends CrateBuilder {
     private Map<Integer, ItemStack> rewards;
 
     @Override
-    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, @Nullable final EventType eventType) {
-        // Crate event failed, so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
-            return;
-        }
-
+    public void open(@NotNull final KeyType type, final boolean checkHand, final boolean isSilent, final int amount, @Nullable final EventType eventType) {
         final String fileName = this.crate.getFileName();
 
-        boolean keyCheck = this.userManager.takeKeys(this.uuid, fileName, type, this.crate.useRequiredKeys() ? this.crate.getRequiredKeys() : 1, checkHand);
+        // Crate event failed, so we return.
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType, event -> {
+            if (!this.userManager.takeKeys(this.uuid, fileName, type, amount, checkHand)) {
+                this.crateManager.endCrate(this.crate, this.player);
 
-        if (!keyCheck) {
-            // Remove from an opening list.
-            this.crateManager.removePlayerFromOpeningList(this.player);
-
+                event.setCancelled(true);
+            }
+        })) {
             return;
         }
 
@@ -123,7 +121,7 @@ public class WheelCrate extends CrateBuilder {
                     if (this.full >= (this.timer + 55 + 47)) {
                         Prize prize = null;
 
-                        if (crateManager.isInOpeningList(player)) {
+                        if (cacheManager.hasOpeningCrate(uuid)) {
                             prize = crate.getPrize(rewards.get(this.slots.get(this.what)));
                         }
 
@@ -145,8 +143,7 @@ public class WheelCrate extends CrateBuilder {
 
                         player.closeInventory(InventoryCloseEvent.Reason.UNLOADED);
 
-                        crateManager.removePlayerFromOpeningList(player);
-                        crateManager.endCrate(player);
+                        crateManager.endCrate(crate, player);
 
                         // Clear it because why not.
                         rewards.clear();

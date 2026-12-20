@@ -1,15 +1,21 @@
 package com.badbones69.crazycrates.paper.listeners;
 
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.utils.MiscUtils;
+import com.ryderbelserion.crazycrates.common.storage.holder.StorageHolder;
+import net.kyori.adventure.key.Key;
+import org.bukkit.World;
+import org.bukkit.event.world.WorldLoadEvent;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
 import com.badbones69.crazycrates.paper.api.builders.types.features.CrateSpinMenu;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.FileKeys;
 import com.badbones69.crazycrates.paper.api.objects.gui.GuiSettings;
 import com.badbones69.crazycrates.paper.tasks.menus.CratePrizeMenu;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Tier;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
-import com.badbones69.crazycrates.paper.managers.InventoryManager;
 import com.badbones69.crazycrates.paper.tasks.crates.other.CosmicCrateManager;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.event.inventory.InventoryCloseEvent;
@@ -17,7 +23,6 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -27,17 +32,36 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
+import us.crazycrew.crazycrates.api.enums.types.KeyType;
+import java.util.Map;
 import java.util.UUID;
 
 public class MiscListener implements Listener {
 
     private final CrazyCrates plugin = CrazyCrates.getPlugin();
 
-    private final CrateManager crateManager = this.plugin.getCrateManager();
+    private final CrazyCratesPaper platform = this.plugin.getPlatform();
 
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
+    private final CacheManager cacheManager = this.platform.getCacheManager();
 
-    private final InventoryManager inventoryManager = this.plugin.getInventoryManager();
+    private final CrateManager crateManager = this.platform.getCrateManager();
+
+    private final BukkitUserManager userManager = this.platform.getUserManager();
+
+    private final StorageHolder storageHolder = this.platform.getStorageHolder();
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldLoad(WorldLoadEvent event) {
+        final World world = event.getWorld();
+
+        final Key key = world.key();
+
+        if (this.storageHolder.hasWorld(key)) {
+            return;
+        }
+
+        this.storageHolder.addWorld(key);
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerJoin(PlayerJoinEvent event) {
@@ -81,7 +105,7 @@ public class MiscListener implements Listener {
         }
 
         if (count > 0) {
-            Messages.crate_prize_respins_claimed.sendMessage(player, "{amount}", String.valueOf(count));
+            Message.crate_respins_claimed.sendMessage(player, "{amount}", String.valueOf(count));
         }
     }
 
@@ -95,37 +119,13 @@ public class MiscListener implements Listener {
 
         final Player player = event.getPlayer();
 
-        if (this.crateManager.isInOpeningList(player)) {
-            // DrBot Start
-            if (this.crateManager.getOpeningCrate(player).getCrateType().equals(CrateType.quick_crate)) return;
+        this.cacheManager.getActiveCrate(player.getUniqueId()).ifPresent(activeCrate -> {
+            final Crate crate = activeCrate.getCrate();
 
-            // DrBot End
+            if (crate.getCrateType().equals(CrateType.quick_crate)) return;
+
             event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onPlayerQuit(PlayerQuitEvent event) {
-        final Player player = event.getPlayer();
-
-        this.inventoryManager.removePreviewViewer(player.getUniqueId());
-
-        this.crateManager.removeTier(player);
-
-        this.crateManager.endQuickCrate(player, player.getLocation(), this.crateManager.getOpeningCrate(player), false);
-
-        // End just in case.
-        this.crateManager.endCrate(player);
-        this.crateManager.endQuadCrate(player);
-
-        this.crateManager.removeCloser(player);
-        this.crateManager.removeHands(player);
-        this.crateManager.removePicker(player);
-        this.crateManager.removePlayerKeyType(player);
-
-        this.crateManager.removeSlot(player);
-
-        this.crateManager.removeEditorCrate(player);
+        });
     }
 
     @EventHandler
@@ -136,64 +136,55 @@ public class MiscListener implements Listener {
 
         final Player player = holder.getPlayer();
 
-        final Crate crate = this.crateManager.getOpeningCrate(player);
+        final UUID uuid = player.getUniqueId();
 
-        if (!this.crateManager.isInOpeningList(player) || crate == null) return;
+        this.cacheManager.getActiveCrate(uuid).ifPresent(activeCrate -> {
+            final Crate crate = activeCrate.getCrate();
 
-        switch (crate.getCrateType()) {
-            case war -> {
-                if (this.crateManager.hasCrateTask(player)) {
-                    this.crateManager.removeCloser(player);
+            switch (crate.getCrateType()) {
+                case war -> this.crateManager.endCrate(crate, player);
 
-                    this.crateManager.removePlayerFromOpeningList(player);
-                    this.crateManager.removePlayerKeyType(player);
+                case cosmic -> {
+                    final CosmicCrateManager crateManager = (CosmicCrateManager) crate.getManager();
 
-                    this.crateManager.endCrate(player);
-                }
-            }
+                    boolean playSound = false;
 
-            case cosmic -> {
-                final CosmicCrateManager crateManager = (CosmicCrateManager) crate.getManager();
+                    if (holder.contains(" - Prizes")) {
+                        for (final int key : crateManager.getPrizes(player).keySet()) {
+                            final ItemStack item = inventory.getItem(key);
 
-                boolean playSound = false;
+                            if (item != null) {
+                                final Tier tier = this.crateManager.getTier(crate, item);
 
-                if (holder.contains(" - Prizes")) {
-                    for (final int key : crateManager.getPrizes(player).keySet()) {
-                        final ItemStack item = inventory.getItem(key);
+                                if (tier != null) {
+                                    PrizeManager.givePrize(player, crate, crate.pickPrize(player, tier));
 
-                        if (item != null) {
-                            final Tier tier = this.crateManager.getTier(crate, item);
-
-                            if (tier != null) {
-                                PrizeManager.givePrize(player, crate, crate.pickPrize(player, tier));
-
-                                playSound = true;
+                                    playSound = true;
+                                }
                             }
                         }
                     }
+
+                    if (holder.contains(" - Shuffling")) {
+                        final String crateName = crate.getFileName();
+                        final int amount = activeCrate.getAmount();
+
+                        this.userManager.addKeys(uuid, crateName, !MiscUtils.isInventoryFull(player) ? KeyType.physical_key : KeyType.virtual_key, amount);
+
+                        Message.command_key_refund.sendMessage(player, Map.of(
+                                "{crate}", crate.getCrateName()
+                        ));
+                    }
+
+                    // Play sound.
+                    if (playSound) {
+                        crate.playSound(player, player.getLocation(), "click-sound", "ui.button.click", Sound.Source.MASTER);
+                    }
+
+                    this.crateManager.endCrate(crate, player);
                 }
-
-                // Play sound.
-                if (playSound) crate.playSound(player, player.getLocation(), "click-sound", "ui.button.click", Sound.Source.MASTER);
-
-                // Remove opening stuff.
-                this.crateManager.removePlayerFromOpeningList(player);
-                this.crateManager.removePlayerKeyType(player);
-
-                this.crateManager.removeTier(player);
-
-                // Cancel crate task just in case.
-                this.crateManager.removeCrateTask(player);
-
-                // Remove hand checks.
-                this.crateManager.removeHands(player);
-
-                this.crateManager.removeSlot(player);
-
-                // Remove the player from the hashmap.
-                crateManager.removePickedPlayer(player);
             }
-        }
+        });
     }
 
     @EventHandler
