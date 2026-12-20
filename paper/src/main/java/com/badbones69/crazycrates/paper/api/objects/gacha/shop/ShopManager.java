@@ -182,15 +182,15 @@ public class ShopManager {
             int ordinal = shopID.ordinal();
 
             if (selected == shopID) {
-                inv.setItem(slot, new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000007 - ordinal).asItemStack());
+                inv.setItem(slot, new CustomBuilder(selectedMain.asItemStack().clone()).setCustomModelData(1000007 - ordinal).asItemStack());
 
-                ItemStack selectedStack = new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000003).asItemStack();
+                ItemStack selectedStack = new CustomBuilder(selectedMain.asItemStack().clone()).setCustomModelData(1000003).asItemStack();
                 inv.setItem(slot + 1, selectedStack);
                 inv.setItem(slot + 2, selectedStack);
             } else {
-                inv.setItem(slot, new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000007 - ordinal).asItemStack());
+                inv.setItem(slot, new CustomBuilder(unselectedMain.asItemStack().clone()).setCustomModelData(1000007 - ordinal).asItemStack());
 
-                ItemStack unselected = new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000001).asItemStack();
+                ItemStack unselected = new CustomBuilder(unselectedMain.asItemStack().clone()).setCustomModelData(1000001).asItemStack();
                 inv.setItem(slot + 1, unselected);
                 inv.setItem(slot + 2, unselected);
             }

@@ -10,6 +10,7 @@ import com.ryderbelserion.crazycrates.common.enums.CrateStatus;
 import com.ryderbelserion.crazycrates.common.objects.CrazyLocation;
 import com.ryderbelserion.crazycrates.common.storage.holder.StorageHolder;
 import net.kyori.adventure.key.Key;
+import org.bukkit.configuration.MemoryConfiguration;
 import org.jspecify.annotations.NonNull;
 import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
 import us.crazycrew.crazycrates.api.config.impl.types.config.RootKeys;
@@ -482,6 +483,8 @@ public class CrateManager {
 
             final CrateType type = CrateType.getFromName(section.getString("CrateType", "CSGO"));
 
+            System.out.println("Loading crate: " + customFile.getFileName() + " of type: " + type);
+
             final List<Prize> prizes = new ArrayList<>();
             final List<Tier> tiers = new ArrayList<>();
 
@@ -491,7 +494,10 @@ public class CrateManager {
 
             final int requiredKeys = section.getInt("RequiredKeys", 0);
 
-            final ConfigurationSection prizesSection = section.getConfigurationSection("Prizes");
+            ConfigurationSection prizesSection = section.getConfigurationSection("Prizes");
+            if (type == CrateType.gacha) {
+                prizesSection = new MemoryConfiguration();
+            }
 
             final String fileName = customFile.getFileName();
 
@@ -627,7 +633,7 @@ public class CrateManager {
 
         addCrate(new Crate("Menu"));
 
-        databaseManager = new DatabaseManager(getCrates());
+        databaseManager = new DatabaseManager(this.crates);
 
         loadLocations();
 

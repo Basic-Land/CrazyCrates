@@ -329,7 +329,7 @@ public class Crate {
         this.hologram = hologram;
 
         switch (this.crateType) {
-            case gacha -> new GachaCrateManager();
+            case gacha -> this.manager = new GachaCrateManager();
             case cosmic -> {
                 if (this.section != null) {
                     this.manager = new CosmicCrateManager(this.section);

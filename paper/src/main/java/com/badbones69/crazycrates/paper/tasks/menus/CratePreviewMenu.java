@@ -86,7 +86,7 @@ public class CratePreviewMenu extends DynamicInventoryBuilder {
             addNextButton(true);
 
             if (gacha) {
-                gui.updatePageItem((gui.getRows() * 9) - 5, new CustomBuilder(ItemType.COMPASS.createItemStack()).setCustomModelData(1000001).asGuiItem(action -> crate.getTierPreview(player).open()));
+                gui.addSlotAction(new CustomBuilder(ItemType.COMPASS.createItemStack()).setCustomModelData(1000001).asGuiItem(action -> crate.getTierPreview(player).open()).setSlot(49));
             } else {
                 addMenuButton(this.player, crate, gui);
             }

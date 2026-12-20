@@ -120,11 +120,11 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
         this.fileManager.addPaperFile(this.path.resolve("data.yml"))
                 .addPaperFolder(this.path.resolve("guis"))
                 .addPaperFolder(this.path.resolve("crates"))
+                .addPaperFolder(this.path.resolve("banners"))
+                .addPaperFolder(this.path.resolve("shops"))
 
                 .addFolder(this.path.resolve("schematics"), FileType.NBT)
-                .addFolder(this.path.resolve("buttons"), FileType.YAML)
-                .addFolder(path.resolve("banners"), FileType.PAPER_YAML)
-                .addFolder(path.resolve("shops"), FileType.PAPER_YAML);
+                .addFolder(this.path.resolve("buttons"), FileType.YAML);
 
         this.senderAdapter = new PaperSenderAdapter();
 

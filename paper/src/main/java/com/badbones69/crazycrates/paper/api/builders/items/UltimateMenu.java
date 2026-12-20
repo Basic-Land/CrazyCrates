@@ -293,9 +293,9 @@ public class UltimateMenu extends InventoryBuilder {
             unselectedMain.withDisplayName("<red><b>" + setting.getCrateName());
 
             if (crate == selectedCrate) {
-                getInventory().setItem(slot, new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000002).asItemStack());
+                getInventory().setItem(slot, new CustomBuilder(selectedMain.asItemStack().clone()).setCustomModelData(1000002).asItemStack());
 
-                selectedMain = new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000003);
+                selectedMain = new CustomBuilder(selectedMain.asItemStack().clone()).setCustomModelData(1000003);
                 getInventory().setItem(slot + 1, selectedMain.asItemStack());
                 getInventory().setItem(slot + 2, selectedMain.asItemStack());
 
@@ -303,9 +303,9 @@ public class UltimateMenu extends InventoryBuilder {
                 mainCrate.setCustomModelData(model);
                 getPlayer().getInventory().setItem(29, mainCrate.asItemStack());
             } else {
-                getInventory().setItem(slot, new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000002).asItemStack());
+                getInventory().setItem(slot, new CustomBuilder(unselectedMain.asItemStack().clone()).setCustomModelData(1000002).asItemStack());
 
-                unselectedMain = new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000001);
+                unselectedMain = new CustomBuilder(unselectedMain.asItemStack().clone()).setCustomModelData(1000001);
 
                 getInventory().setItem(slot + 1, unselectedMain.asItemStack());
                 getInventory().setItem(slot + 2, unselectedMain.asItemStack());
