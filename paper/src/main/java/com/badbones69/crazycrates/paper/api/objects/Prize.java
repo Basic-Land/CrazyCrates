@@ -5,9 +5,6 @@ import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
-import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Rarity;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
@@ -20,15 +17,8 @@ import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import com.ryderbelserion.fusion.paper.builders.items.types.PatternBuilder;
 import com.ryderbelserion.fusion.paper.builders.items.types.PotionBuilder;
 import net.kyori.adventure.audience.Audience;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.messages.CrateKeys;
-import com.ryderbelserion.fusion.core.api.utils.AdvUtils;
-import com.ryderbelserion.fusion.core.api.utils.StringUtils;
-import com.ryderbelserion.fusion.paper.api.builders.items.ItemBuilder;
-import com.ryderbelserion.fusion.paper.utils.ColorUtils;
 import cz.basicland.blibs.spigot.utils.item.NBT;
 import lombok.Getter;
-import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
@@ -145,8 +135,7 @@ public class Prize {
         NBT nbt = new NBT(itemStack);
         nbt.remove("rewardName");
 
-        this.builders = give ? Collections.singletonList(new LegacyItemBuilder(plugin, itemStack).setAmount(itemStack.getAmount())) : Collections.emptyList();
-        this.items = Collections.emptyList();
+        this.items = give ? Collections.singletonList(new ItemBuilder(itemStack).setAmount(itemStack.getAmount())) : Collections.emptyList();
 
         this.tiers = Collections.singletonList(tier);
 
@@ -163,7 +152,7 @@ public class Prize {
 
         this.permissions = Collections.emptyList();
 
-        this.displayItem = new LegacyItemBuilder(plugin, stack.clone());
+        this.displayItem = new ItemBuilder(stack.clone());
 
         displayItem.addDisplayLore("<white>");
         displayItem.addDisplayLore("<gray>Typ: " + type.getName());
@@ -414,7 +403,7 @@ public class Prize {
 
         try {
             if (this.section.contains("DisplayData")) {
-                return builder.fromBase64(this.section.getString("DisplayData", ""));
+                return builder.withBase64(this.section.getString("DisplayData", ""));
             }
 
             if (!this.prizeName.isBlank()) {

@@ -1,6 +1,5 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.shop;
 
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.CurrencyType;
@@ -13,6 +12,8 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.Map
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MenuType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.DisplaySettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl.ItemDisplay;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import cz.dan.renderWrapper.RenderWrapper;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -61,7 +62,7 @@ public abstract class ShopBase extends ItemDisplay {
         for (ShopData shop : shopManager.getShops()) {
             for (ShopItem item : shop.sorted().toList()) {
                 ItemStack stack = item.stack().clone();
-                LegacyItemBuilder itemBuilder = new LegacyItemBuilder(plugin, stack);
+                ItemBuilder itemBuilder = new ItemBuilder(stack);
 
                 CurrencyType type = item.currencyType();
                 if (type == null) {
@@ -88,9 +89,11 @@ public abstract class ShopBase extends ItemDisplay {
         }
     }
 
-    private BufferedImage cache(LegacyItemBuilder itemBuilder) {
+    private BufferedImage cache(ItemBuilder itemBuilder) {
         ItemStack itemStack = itemBuilder.asItemStack();
-        itemBuilder.getDisplayLore().removeLast();
+        List<Component> temp = itemStack.getItemMeta().lore();
+        temp.removeLast();
+        itemBuilder.displayLore(temp);
 
         ItemMeta itemMeta = itemStack.getItemMeta();
         List<Component> lore = itemMeta.lore();
@@ -176,13 +179,13 @@ public abstract class ShopBase extends ItemDisplay {
     @Override
     public BufferedImage getHoverImage(Player player, int buttonIndex) {
         int id = sortedData.get(buttonIndex).id();
-        int bought = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName()).getShops().get(data.shopID()).getOrDefault(id, 0);
+        int bought = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName()).getShops().get(data.shopID()).getOrDefault(id, 0);
         return textureCache.get(data.shopID().name().hashCode() ^ id).get(bought);
     }
 
     @Override
     public void populate(MapMenu menu, Player player) {
-        PlayerBaseProfile baseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+        PlayerBaseProfile baseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
         menu.setFieldValue(1, baseProfile.getMysticTokens());
         menu.setFieldValue(2, baseProfile.getStellarShards());
         menu.setFieldValue(3, baseProfile.getVoteTokens());

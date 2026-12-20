@@ -12,7 +12,7 @@ public class Clear extends BaseCommand {
     @Command(value = "clear")
     @Permission(value = "crazycrates.command.admin.clear", def = PermissionDefault.OP)
     public void add(Player player) {
-        PlayerBaseProfile playerBaseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+        PlayerBaseProfile playerBaseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
         playerBaseProfile.resetShopLimits();
     }
 }

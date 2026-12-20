@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.shop;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.LimitType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.ShopID;
@@ -9,7 +10,7 @@ import org.bukkit.entity.Player;
 import java.util.HashMap;
 
 public class LimitManager {
-    private final CrazyCrates plugin = CrazyCrates.getPlugin();
+    private final CrazyCratesPaper plugin = CrazyCrates.getPlugin().getPlatform();
 
     public ShopPurchase getData(Player player, ShopID shopID, ShopItem item, int amount) {
         PlayerBaseProfile playerBaseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());

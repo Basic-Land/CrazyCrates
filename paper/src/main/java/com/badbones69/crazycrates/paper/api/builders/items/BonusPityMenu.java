@@ -2,12 +2,12 @@ package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateTierMenu;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -18,7 +18,7 @@ import org.bukkit.inventory.ItemType;
 import java.util.List;
 
 public class BonusPityMenu extends InventoryBuilder {
-    private final DatabaseManager databaseManager = plugin.getCrateManager().getDatabaseManager();
+    private final DatabaseManager databaseManager = plugin.getPlatform().getCrateManager().getDatabaseManager();
     private int currentPage = 0;
     private int totalPages;
     private int lastItemSlot = 10;
@@ -85,27 +85,27 @@ public class BonusPityMenu extends InventoryBuilder {
         getInventory().setItem(27, pageBackItem); // Page back
         getInventory().setItem(35, pageForwardItem); // Page forward
 
-        LegacyItemBuilder backItem = new LegacyItemBuilder(plugin, ItemType.ARROW).setCustomModelData(1000002);
+        CustomBuilder backItem = new CustomBuilder(ItemType.ARROW.createItemStack()).setCustomModelData(1000002);
         getInventory().setItem(29, backItem.asItemStack());
 
         // Set the paper at the specified position
-        ItemStack paper = new LegacyItemBuilder(plugin, ItemType.PAPER)
+        ItemStack paper = new CustomBuilder(ItemType.PAPER.createItemStack())
                 .setCustomModelData(10)
-                .setDisplayName("#f0af37Progress " + totalPity + "/" + extraRewardPity)
+                .withDisplayName("#f0af37Progress " + totalPity + "/" + extraRewardPity)
                 .asItemStack();
         getInventory().setItem(31, paper);
 
         // Set the barrier or player head at the specified position based on a condition
         boolean extraPity = playerProfile.reachedExtraRewardPity();
 
-        LegacyItemBuilder confirm = new LegacyItemBuilder(plugin, extraPity ? ItemType.ARROW : ItemType.BARRIER)
+        CustomBuilder confirm = new CustomBuilder((extraPity ? ItemType.ARROW : ItemType.BARRIER).createItemStack())
                 .setCustomModelData(1000001);
 
         if (extraPity) {
-            confirm.setDisplayName("#f0af37Click to confirm");
+            confirm.withDisplayName("#f0af37Click to confirm");
             confirm.addDisplayLore("");
         } else {
-            confirm.setDisplayName("#f0af37You have not reached the required pity");
+            confirm.withDisplayName("#f0af37You have not reached the required pity");
         }
 
         getInventory().setItem(33, confirm.asItemStack());
@@ -194,6 +194,6 @@ public class BonusPityMenu extends InventoryBuilder {
     }
 
     private static ItemStack glass(ItemType item) {
-        return new LegacyItemBuilder(CrazyCrates.getPlugin(), item).setCustomModelData(1000001).setDisplayName("<gray>").asItemStack();
+        return new CustomBuilder(item.createItemStack()).setCustomModelData(1000001).withDisplayName("<gray>").asItemStack();
     }
 }

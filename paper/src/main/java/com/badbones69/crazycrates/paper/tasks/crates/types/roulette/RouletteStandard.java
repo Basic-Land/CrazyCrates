@@ -1,16 +1,18 @@
 package com.badbones69.crazycrates.paper.tasks.crates.types.roulette;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.PrizeManager;
 import com.badbones69.crazycrates.paper.api.builders.CrateBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.Result;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Rarity;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.other.GachaCrateManager;
-import com.ryderbelserion.fusion.paper.api.scheduler.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import lombok.Getter;
 import net.kyori.adventure.sound.Sound;
 import org.bukkit.Bukkit;
@@ -18,7 +20,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemType;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.List;
 import java.util.UUID;
@@ -31,8 +32,9 @@ public class RouletteStandard extends FoliaScheduler {
     private final Inventory inventory;
     @Getter
     private final List<Result> prize;
-    private final CrazyCrates plugin = CrazyCrates.getPlugin();
+    private final CrazyCratesPaper plugin = CrazyCrates.getPlugin().getPlatform();
     private final CrateManager crateManager = plugin.getCrateManager();
+    private final CacheManager cacheManager = plugin.getCacheManager();
     private final Rarity highestRarity;
     @Getter
     private final boolean sneak;
@@ -76,7 +78,7 @@ public class RouletteStandard extends FoliaScheduler {
         }
 
         if (!first && !skip) {
-            builder.setItem(36, new LegacyItemBuilder(plugin, ItemType.GRAY_STAINED_GLASS_PANE).setCustomModelData(modelData).asItemStack());
+            builder.setItem(36, new CustomBuilder(ItemType.GRAY_STAINED_GLASS_PANE.createItemStack()).setCustomModelData(modelData).asItemStack());
             player.updateInventory();
         }
 
@@ -102,7 +104,7 @@ public class RouletteStandard extends FoliaScheduler {
     private void endCrate() {
         ((GachaCrateManager) crate.getManager()).getGachaRunnables().remove(uuid);
         crateManager.endCrate(player);
-        crateManager.removePlayerFromOpeningList(player);
+        cacheManager.removeActiveCrate(uuid);
         cancel();
     }
 
@@ -116,7 +118,7 @@ public class RouletteStandard extends FoliaScheduler {
         if (!first) {
             first = true;
             lock = true;
-            builder.setItem(36, new LegacyItemBuilder(plugin, ItemType.GRAY_STAINED_GLASS_PANE).setCustomModelData(600).asItemStack());
+            builder.setItem(36, new CustomBuilder(ItemType.GRAY_STAINED_GLASS_PANE.createItemStack()).setCustomModelData(600).asItemStack());
             if (!sneak || !skip) builder.setItem(22, prize.getFirst().getPrize().getDisplayItem());
             skip = true;
             return;
@@ -144,7 +146,7 @@ public class RouletteStandard extends FoliaScheduler {
     }
 
     private void endTask() {
-        builder.setItem(36, new LegacyItemBuilder(plugin, ItemType.GRAY_STAINED_GLASS_PANE).setCustomModelData(600).asItemStack());
+        builder.setItem(36, new CustomBuilder(ItemType.GRAY_STAINED_GLASS_PANE.createItemStack()).setCustomModelData(600).asItemStack());
         if (!sneak) {
             builder.setItem(22, prize.getFirst().getPrize().getDisplayItem());
         }
@@ -159,11 +161,11 @@ public class RouletteStandard extends FoliaScheduler {
                         .findFirst()
                         .ifPresent(prize -> PrizeManager.givePrize(player, crate, prize)));
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        Bukkit.getScheduler().runTaskLater(plugin.getPlugin(), () -> {
             if (player.getOpenInventory().getTopInventory().equals(inventory))
                 player.closeInventory(InventoryCloseEvent.Reason.PLAYER);
-            crateManager.removePlayerFromOpeningList(player);
-            plugin.getCrateManager().getDatabaseManager().getUltimateMenuManager().open(player, crate);
+            cacheManager.removeActiveCrate(uuid);
+            crateManager.getDatabaseManager().getUltimateMenuManager().open(player, crate);
         }, 20);
     }
 

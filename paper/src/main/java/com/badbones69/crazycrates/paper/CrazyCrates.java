@@ -26,6 +26,10 @@ public class CrazyCrates extends JavaPlugin {
         }
     }
 
+    public ClassLoader classLoader() {
+        return getClassLoader();
+    }
+
     public @NonNull final CrazyCratesPaper getPlatform() {
         return this.platform;
     }

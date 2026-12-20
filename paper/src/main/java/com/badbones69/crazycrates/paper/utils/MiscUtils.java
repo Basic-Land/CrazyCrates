@@ -8,6 +8,7 @@ import com.ryderbelserion.fusion.paper.FusionPaper;
 import com.ryderbelserion.fusion.paper.builders.folia.FoliaScheduler;
 import com.ryderbelserion.fusion.paper.builders.folia.Scheduler;
 import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.PlayerBuilder;
 import io.papermc.paper.ServerBuildInfo;
 import net.kyori.adventure.key.Key;
 import org.bukkit.*;
@@ -34,6 +35,8 @@ import org.jspecify.annotations.NonNull;
 import us.crazycrew.crazycrates.api.config.impl.ConfigManager;
 import us.crazycrew.crazycrates.api.config.impl.types.config.crate.CrateKeys;
 import us.crazycrew.crazycrates.api.config.properties.PropertyManager;
+
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.file.Files;
@@ -399,5 +402,15 @@ public class MiscUtils {
                 permission.isDefault(),
                 permission.getChildren()
         )));
+    }
+
+    public static String getName(PlayerBuilder target) {
+        try {
+            Field name = target.getClass().getDeclaredField("name");
+            name.setAccessible(true);
+            return (String) name.get(target);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
     }
 }

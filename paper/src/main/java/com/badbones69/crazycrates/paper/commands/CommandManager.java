@@ -107,7 +107,7 @@ public class CommandManager {
                 .collect(Collectors.toList()));
 
         commandManager.registerSuggestion(SuggestionKey.of("types"), context -> {
-            Crate crate = plugin.getCrateManager().getCrateFromName(context.getArguments().getFirst());
+            Crate crate = platform.getCrateManager().getCrateFromName(context.getArguments().getFirst());
             if (crate == null) return Collections.emptyList();
             CrateSettings crateSettings = crate.getCrateSettings();
             if (crateSettings == null) return Collections.emptyList();
@@ -115,7 +115,7 @@ public class CommandManager {
         });
 
         commandManager.registerSuggestion(SuggestionKey.of("rarities"), context -> {
-            Crate crate = plugin.getCrateManager().getCrateFromName(context.getArguments().getFirst());
+            Crate crate = platform.getCrateManager().getCrateFromName(context.getArguments().getFirst());
             if (crate == null) return Collections.emptyList();
             CrateSettings crateSettings = crate.getCrateSettings();
             if (crateSettings == null) return Collections.emptyList();
@@ -125,7 +125,7 @@ public class CommandManager {
         });
 
         commandManager.registerSuggestion(SuggestionKey.of("both"), context -> {
-            List<String> collect = plugin.getCrateManager().getCrates().stream()
+            List<String> collect = platform.getCrateManager().getCrates().stream()
                     .filter(crate -> crate.getCrateSettings() != null)
                     .map(Crate::getFileName)
                     .collect(Collectors.toList());

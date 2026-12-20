@@ -1,6 +1,12 @@
 package com.badbones69.crazycrates.paper.api;
 
+import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
+import com.badbones69.crazycrates.paper.api.builders.InventoryListener;
+import com.badbones69.crazycrates.paper.api.builders.items.UltimateMenu;
+import com.badbones69.crazycrates.paper.api.objects.gacha.BaseProfileManager;
 import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.listeners.crates.types.*;
+import com.google.common.reflect.ClassPath;
 import com.ryderbelserion.crazycrates.common.CrazyCratesPlugin;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
@@ -10,10 +16,6 @@ import com.badbones69.crazycrates.paper.listeners.CrateControlListener;
 import com.badbones69.crazycrates.paper.listeners.MiscListener;
 import com.badbones69.crazycrates.paper.listeners.crates.CrateInteractListener;
 import com.badbones69.crazycrates.paper.listeners.crates.CrateOpenListener;
-import com.badbones69.crazycrates.paper.listeners.crates.types.CosmicCrateListener;
-import com.badbones69.crazycrates.paper.listeners.crates.types.MobileCrateListener;
-import com.badbones69.crazycrates.paper.listeners.crates.types.QuadCrateListener;
-import com.badbones69.crazycrates.paper.listeners.crates.types.WarCrateListener;
 import com.badbones69.crazycrates.paper.listeners.items.PaperInteractListener;
 import com.badbones69.crazycrates.paper.listeners.other.EntityDamageListener;
 import com.badbones69.crazycrates.paper.managers.BukkitKeyManager;
@@ -30,6 +32,7 @@ import com.ryderbelserion.fusion.core.api.enums.Level;
 import com.ryderbelserion.fusion.files.enums.FileType;
 import com.ryderbelserion.fusion.paper.FusionPaper;
 import com.ryderbelserion.fusion.paper.files.PaperFileManager;
+import lombok.Getter;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
@@ -43,10 +46,9 @@ import org.spongepowered.configurate.CommentedConfigurationNode;
 import us.crazycrew.crazycrates.api.config.impl.types.config.RootKeys;
 import us.crazycrew.crazycrates.api.enums.messages.Message;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Timer;
+import java.util.*;
+import java.util.logging.Logger;
+
 import static com.badbones69.crazycrates.paper.utils.MiscUtils.registerPermissions;
 
 public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, World> {
@@ -58,6 +60,9 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
     private final long startTime;
     private final Server server;
     private final Timer timer;
+    public static Logger LOGGER;
+    @Getter
+    private BaseProfileManager baseProfileManager;
 
     public CrazyCratesPaper(
             @NonNull final CrazyCrates plugin,
@@ -69,6 +74,7 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
         this.fileManager = this.fusion.getFileManager();
 
         this.plugin = plugin;
+        LOGGER = plugin.getLogger();
         this.server = this.plugin.getServer();
 
         this.startTime = System.nanoTime();
@@ -116,7 +122,9 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
                 .addPaperFolder(this.path.resolve("crates"))
 
                 .addFolder(this.path.resolve("schematics"), FileType.NBT)
-                .addFolder(this.path.resolve("buttons"), FileType.YAML);
+                .addFolder(this.path.resolve("buttons"), FileType.YAML)
+                .addFolder(path.resolve("banners"), FileType.PAPER_YAML)
+                .addFolder(path.resolve("shops"), FileType.PAPER_YAML);
 
         this.senderAdapter = new PaperSenderAdapter();
 
@@ -151,6 +159,22 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
 
         CommandManager.load();
 
+        baseProfileManager = new BaseProfileManager();
+        InventoryListener inventoryListener = new InventoryListener();
+        try {
+            ClassPath.from(plugin.classLoader()).getAllClasses().stream()
+                    .filter(info -> info.getName().startsWith("com.badbones69.crazycrates.paper.api.builders.items"))
+                    .map(ClassPath.ClassInfo::load)
+                    .filter(InventoryBuilder.class::isAssignableFrom)
+                    .map(clazz -> (Class<? extends InventoryBuilder>) clazz)
+                    .forEach(aClass -> {
+                        inventoryListener.addMenu(aClass);
+                        LOGGER.info("Added " + aClass.getSimpleName());
+                    });
+        } catch (Exception e) {
+            LOGGER.warning(e.getMessage());
+        }
+
         final PluginManager pluginManager = this.server.getPluginManager();
 
         List.of(
@@ -166,7 +190,12 @@ public final class CrazyCratesPaper extends CrazyCratesPlugin<CommandSender, Wor
                 new CrateControlListener(),
                 new CrateOpenListener(),
 
-                new PaperInteractListener()
+                new PaperInteractListener(),
+                new MiscListener(),
+                new GachaCrateListener(),
+                baseProfileManager,
+                inventoryListener,
+                new UltimateMenu.TestMenuListener()
         ).forEach(listener -> pluginManager.registerEvents(listener, this.plugin));
 
         if (this.configManager.getConfig().getProperty(RootKeys.is_metrics_enabled)) {

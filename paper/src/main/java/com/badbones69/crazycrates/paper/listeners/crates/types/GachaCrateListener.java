@@ -3,7 +3,8 @@ package com.badbones69.crazycrates.paper.listeners.crates.types;
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.Result;
-import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
+import com.badbones69.crazycrates.paper.cache.CacheManager;
+import com.badbones69.crazycrates.paper.cache.objects.ActiveCrate;
 import com.badbones69.crazycrates.paper.tasks.crates.other.GachaCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.types.roulette.RouletteStandard;
 import com.badbones69.crazycrates.paper.tasks.menus.CratePrizeMenu;
@@ -12,17 +13,15 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class GachaCrateListener implements Listener {
-
-    private @NotNull final CrazyCrates plugin = CrazyCrates.getPlugin();
-
-    private @NotNull final CrateManager crateManager = this.plugin.getCrateManager();
+    private final @NonNull CacheManager cacheManager = CrazyCrates.getPlugin().getPlatform().getCacheManager();
     private static final List<Integer> slots = List.of(10, 12, 14, 16, 20, 22, 24, 28, 31, 34);
 
     @EventHandler
@@ -38,12 +37,12 @@ public class GachaCrateListener implements Listener {
         event.setCancelled(true);
 
         // Get opening crate.
-        final Crate crate = this.crateManager.getOpeningCrate(player);
-
-        if (crate == null) return;
+        Optional<ActiveCrate> activeCrate = cacheManager.getActiveCrate(uuid);
+        if (activeCrate.isEmpty()) return;
+        final Crate crate = activeCrate.get().getCrate();
 
         // Check if player is in the opening list.
-        if (!this.crateManager.isInOpeningList(player) || crate.getCrateType() != CrateType.gacha) return;
+        if (!cacheManager.hasOpeningCrate(uuid) || crate.getCrateType() != CrateType.gacha) return;
 
         GachaCrateManager manager = (GachaCrateManager) crate.getManager();
         RouletteStandard rouletteStandard = manager.getGachaRunnables().get(uuid);

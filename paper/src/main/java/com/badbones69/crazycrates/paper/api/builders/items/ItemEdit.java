@@ -1,9 +1,10 @@
 package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Table;
+import com.ryderbelserion.fusion.paper.builders.items.types.SkullBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import cz.basicland.blibs.spigot.utils.item.DBItemStackNew;
 import cz.basicland.blibs.spigot.utils.item.NBT;
 import org.bukkit.Material;
@@ -32,10 +33,10 @@ public class ItemEdit extends InventoryBuilder {
 
     @Override
     public InventoryBuilder build() {
-        ItemStack head = new LegacyItemBuilder(plugin, ItemType.PLAYER_HEAD).setPlayer("eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjMyY2E2NjA1NmI3Mjg2M2U5OGY3ZjMyYmQ3ZDk0YzdhMGQ3OTZhZjY5MWM5YWMzYTkxMzYzMzEzNTIyODhmOSJ9fX0=").setDisplayName("Current Item").asItemStack();
-        ItemStack back = new LegacyItemBuilder(plugin, ItemType.RED_STAINED_GLASS_PANE).setDisplayName("Back").asItemStack();
-        ItemStack save = new LegacyItemBuilder(plugin, ItemType.GREEN_STAINED_GLASS_PANE).setDisplayName("Save").asItemStack();
-        ItemStack glass = new LegacyItemBuilder(plugin, ItemType.LIGHT_GRAY_STAINED_GLASS_PANE).setDisplayName("<gray>").asItemStack();
+        ItemStack head = new SkullBuilder(ItemType.PLAYER_HEAD.createItemStack()).withBase64("eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjMyY2E2NjA1NmI3Mjg2M2U5OGY3ZjMyYmQ3ZDk0YzdhMGQ3OTZhZjY5MWM5YWMzYTkxMzYzMzEzNTIyODhmOSJ9fX0=").withDisplayName("Current Item").asItemStack();
+        ItemStack back = new CustomBuilder(ItemType.RED_STAINED_GLASS_PANE.createItemStack()).withDisplayName("Back").asItemStack();
+        ItemStack save = new CustomBuilder(ItemType.GREEN_STAINED_GLASS_PANE.createItemStack()).withDisplayName("Save").asItemStack();
+        ItemStack glass = new CustomBuilder(ItemType.LIGHT_GRAY_STAINED_GLASS_PANE.createItemStack()).withDisplayName("<gray>").asItemStack();
 
         getInventory().setItem(10, head);
         getInventory().setItem(11, itemStack);
@@ -84,7 +85,7 @@ public class ItemEdit extends InventoryBuilder {
                         throw new RuntimeException("Unsupported database version: " + version);
                     }
 
-                    holder.plugin.getCrateManager().getDatabaseManager().getItemManager().updateItem(id, stackString, holder.table);
+                    holder.platform.getCrateManager().getDatabaseManager().getItemManager().updateItem(id, stackString, holder.table);
                     player.openInventory(holder.preview.build().getInventory());
                 }
             }

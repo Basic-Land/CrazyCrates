@@ -1,14 +1,13 @@
 package com.badbones69.crazycrates.paper.api.builders.items;
 
-import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Tier;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import cz.basicland.blibs.spigot.utils.item.NBT;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -20,9 +19,9 @@ import org.bukkit.inventory.ItemType;
 public class CratePickPrizeMenu extends InventoryBuilder {
     private final ItemStack item;
     private final Tier tier;
-    private final DatabaseManager databaseManager = plugin.getCrateManager().getDatabaseManager();
-    private final static ItemStack back = new LegacyItemBuilder(CrazyCrates.getPlugin(), ItemType.RED_STAINED_GLASS_PANE).setDisplayName("Back").asItemStack();
-    private final static ItemStack save = new LegacyItemBuilder(CrazyCrates.getPlugin(), ItemType.GREEN_STAINED_GLASS_PANE).setDisplayName("Save").asItemStack();
+    private final DatabaseManager databaseManager = platform.getCrateManager().getDatabaseManager();
+    private final static ItemStack back = new CustomBuilder(ItemType.RED_STAINED_GLASS_PANE.createItemStack()).withDisplayName("Back").asItemStack();
+    private final static ItemStack save = new CustomBuilder(ItemType.GREEN_STAINED_GLASS_PANE.createItemStack()).withDisplayName("Save").asItemStack();
 
     public CratePickPrizeMenu(Player player, ItemStack item, Crate crate, Tier tier) {
         super(player, "Item menu", 9, crate);

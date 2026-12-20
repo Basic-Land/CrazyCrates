@@ -21,7 +21,6 @@ import us.crazycrew.crazycrates.api.enums.messages.Message;
 import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.builders.CrateBuilder;
 import com.badbones69.crazycrates.paper.api.enums.other.Plugins;
-import com.badbones69.common.config.impl.EditorKeys;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.gacha.GachaSystem;
 import com.badbones69.crazycrates.paper.api.objects.gacha.util.LinkedCrates;
@@ -31,12 +30,8 @@ import com.badbones69.crazycrates.paper.managers.BukkitKeyManager;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.support.holograms.types.CMIHologramsSupport;
 import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.QuadCrateManager;
-import com.badbones69.crazycrates.paper.support.holograms.types.CMIHologramsSupport;
-import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.QuadCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.types.*;
-import com.badbones69.crazycrates.paper.support.holograms.types.CMIHologramsSupport;
 import com.badbones69.crazycrates.paper.tasks.crates.other.CosmicCrateManager;
-import com.badbones69.crazycrates.paper.tasks.crates.other.quadcrates.QuadCrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.types.QuadCrate;
 import com.badbones69.crazycrates.paper.tasks.menus.CrateMainMenu;
 import com.badbones69.crazycrates.paper.api.objects.crates.CrateHologram;
@@ -47,9 +42,6 @@ import com.badbones69.crazycrates.paper.utils.ItemUtil;
 import com.badbones69.crazycrates.paper.support.holograms.types.DecentHologramsSupport;
 import com.badbones69.crazycrates.paper.support.holograms.types.fancyholograms.FancyHologramsV2Support;
 import com.badbones69.crazycrates.paper.managers.InventoryManager;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
-import com.ryderbelserion.fusion.core.api.enums.FileAction;
-import com.ryderbelserion.fusion.core.api.utils.FileUtils;
 import com.badbones69.crazycrates.paper.tasks.crates.types.CasinoCrate;
 import com.badbones69.crazycrates.paper.tasks.crates.types.CosmicCrate;
 import com.badbones69.crazycrates.paper.tasks.crates.types.CrateOnTheGo;
@@ -241,7 +233,7 @@ public class CrateManager {
             // Profit?
             final List<Prize> prizes = new ArrayList<>();
 
-            ConfigurationSection gachaSection = file.getConfigurationSection("Crate.Gacha");
+            ConfigurationSection gachaSection = section.getConfigurationSection("Gacha");
             if (gachaSection != null) {
                 crate.getCrateSettings().loadItems(crate, prizes, databaseManager);
             }

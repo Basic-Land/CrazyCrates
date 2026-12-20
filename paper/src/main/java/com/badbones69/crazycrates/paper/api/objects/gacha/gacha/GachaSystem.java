@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.gacha;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
@@ -16,6 +17,8 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
+
+import static com.badbones69.crazycrates.paper.api.CrazyCratesPaper.*;
 
 public class GachaSystem {
     private final ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -104,8 +107,8 @@ public class GachaSystem {
     }
 
     private void log(String name, int amount) {
-        CrazyCrates.LOGGER.setLevel(Level.INFO);
-        CrazyCrates.LOGGER.info("Radiance mechanic triggered for " + name + " after " + amount + " consecutive losses.");
+        LOGGER.setLevel(Level.INFO);
+        LOGGER.info("Radiance mechanic triggered for " + name + " after " + amount + " consecutive losses.");
     }
 
     public Result rollOverrideSet(PlayerProfile playerProfile, CrateSettings itemSet, Prize wantedItem) {

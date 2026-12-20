@@ -10,6 +10,6 @@ public class ResetShop extends BaseCommand {
     @Command("resetshop")
     @Permission(value = "crazycrates.command.admin.resetshop", def = PermissionDefault.OP)
     public void resetShop(Player player) {
-        plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName()).resetShopLimits();
+        platform.getBaseProfileManager().getPlayerBaseProfile(player.getName()).resetShopLimits();
     }
 }

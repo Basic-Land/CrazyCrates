@@ -1,6 +1,5 @@
 package com.badbones69.crazycrates.paper.tasks.menus;
 
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.builders.gui.DynamicInventoryBuilder;
 import com.badbones69.crazycrates.paper.api.builders.items.CratePickPrizeMenu;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
@@ -9,11 +8,8 @@ import com.badbones69.crazycrates.paper.api.objects.Tier;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.GachaType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
-import com.ryderbelserion.fusion.paper.api.builders.gui.interfaces.GuiFiller;
-import com.ryderbelserion.fusion.paper.api.builders.gui.interfaces.GuiItem;
-import com.ryderbelserion.fusion.paper.api.builders.gui.types.PaginatedGui;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import cz.basicland.blibs.spigot.utils.item.NBT;
-import org.bukkit.Material;
 import com.badbones69.crazycrates.paper.api.objects.buttons.Button;
 import com.badbones69.crazycrates.paper.api.objects.items.DisplayItem;
 import com.ryderbelserion.fusion.paper.builders.gui.objects.GuiItem;
@@ -23,10 +19,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.ItemType;
-
-import org.bukkit.inventory.ItemType;
-import org.bukkit.inventory.ItemType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
@@ -59,7 +51,7 @@ public class CratePreviewMenu extends DynamicInventoryBuilder {
         final GuiFiller guiFiller = this.gui.getFiller();
 
         if (crate.isBorderToggle()) {
-            guiFiller.fillBoth(crate.getBorderItem().setCustomModelData(gacha ? 1000001 : -1).asItemStack());
+            guiFiller.fillBoth(crate.getBorderItem().asCustomBuilder().setCustomModelData(gacha ? 1000001 : -1).asItemStack());
         } else if (crate.isAirEnabled()) {
             guiFiller.fillBottom(ItemType.AIR.createItemStack());
         }
@@ -94,7 +86,7 @@ public class CratePreviewMenu extends DynamicInventoryBuilder {
             addNextButton(true);
 
             if (gacha) {
-                gui.setItem(gui.getSize() - 5, new LegacyItemBuilder(plugin, ItemType.COMPASS).setCustomModelData(1000001).asGuiItem(action -> crate.getTierPreview(player).open()));
+                gui.updatePageItem((gui.getRows() * 9) - 5, new CustomBuilder(ItemType.COMPASS.createItemStack()).setCustomModelData(1000001).asGuiItem(action -> crate.getTierPreview(player).open()));
             } else {
                 addMenuButton(this.player, crate, gui);
             }

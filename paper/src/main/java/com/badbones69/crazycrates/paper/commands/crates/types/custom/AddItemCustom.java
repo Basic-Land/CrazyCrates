@@ -1,7 +1,6 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.custom;
 
 import com.badbones69.crazycrates.paper.api.builders.items.ItemAddMenu;
-import com.badbones69.crazycrates.paper.api.enums.Messages;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
@@ -10,6 +9,7 @@ import dev.triumphteam.cmd.core.annotations.Command;
 import dev.triumphteam.cmd.core.annotations.Suggestion;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionDefault;
+import us.crazycrew.crazycrates.api.enums.messages.Message;
 
 public class AddItemCustom extends BaseCommand {
 
@@ -19,7 +19,7 @@ public class AddItemCustom extends BaseCommand {
         Crate crate = this.crateManager.getCrateFromName(crateName);
 
         if (crate == null || crate.getCrateSettings() == null) {
-            player.sendMessage(Messages.not_a_crate.getMessage(player, crateName, "{crate}"));
+            player.sendMessage(Message.not_a_crate.getMessage(player, crateName, "{crate}"));
             return;
         }
 

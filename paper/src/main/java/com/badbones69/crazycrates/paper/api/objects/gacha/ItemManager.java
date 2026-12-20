@@ -10,7 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-import static com.badbones69.crazycrates.paper.CrazyCrates.LOGGER;
+import static com.badbones69.crazycrates.paper.api.CrazyCratesPaper.LOGGER;
 
 public class ItemManager {
     private final DatabaseConnection connection;

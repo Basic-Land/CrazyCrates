@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import us.crazycrew.crazycrates.api.enums.types.CrateType;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -39,11 +40,9 @@ public class CrateTierMenu extends StaticInventoryBuilder {
         final boolean isPreviewBorderEnabled = this.crate.isPreviewTierBorderToggle();
 
         if (isPreviewBorderEnabled) {
-            final GuiItem guiItem = this.crate.getPreviewTierBorderItem().setPlayer(this.player).setCustomModelData(gacha ? 1000001 : -1).asGuiItem();
-
             final GuiFiller guiFiller = this.gui.getFiller();
 
-            guiFiller.fillBoth(this.crate.getPreviewTierBorderItem().asItemStack(this.player));
+            guiFiller.fillBoth(this.crate.getPreviewTierBorderItem().asCustomBuilder().setCustomModelData(gacha ? 1000001 : -1).asItemStack(this.player));
         }
 
         final UUID uuid = this.player.getUniqueId();
@@ -81,18 +80,19 @@ public class CrateTierMenu extends StaticInventoryBuilder {
     }
 
     private void setItemsGacha() {
+        int size = gui.getRows() * 9;
         if (player.hasPermission("cc.bonuspity")) {
-            gui.setItem(gui.getSize() - 1, ItemRepo.PREVIEW_HEAD.asGuiItem(action -> {
+            gui.addSlotAction(size - 1, ItemRepo.PREVIEW_HEAD.asGuiItem(action -> {
                 player.playSound(ItemRepo.CLICK);
                 player.openInventory(new BonusPityMenu(crate, player, 36, "<green><b>Bonus pity prize", this).build().getInventory());
             }));
         }
 
-        gui.setItem(gui.getSize() - 5, ItemRepo.PREVIEW_INFO.asGuiItem());
+        gui.addSlotAction(size - 5, ItemRepo.PREVIEW_INFO.asGuiItem());
 
-        gui.setItem(gui.getSize() - 9, ItemRepo.MAIN_MENU_BACK.asGuiItem(action -> {
+        gui.addSlotAction(size - 9, ItemRepo.MAIN_MENU_BACK.asGuiItem(action -> {
             player.playSound(ItemRepo.BACK);
-            plugin.getCrateManager().getDatabaseManager().getUltimateMenuManager().open(player, crate);
+            platform.getCrateManager().getDatabaseManager().getUltimateMenuManager().open(player, crate);
         }));
     }
 }

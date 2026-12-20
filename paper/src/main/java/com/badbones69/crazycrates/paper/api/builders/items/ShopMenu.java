@@ -65,7 +65,7 @@ public class ShopMenu extends InventoryBuilder {
 
             int amountBuy = e.isShiftClick() && itemByPlace.isUnlimited() ? 10 : 1;
 
-            PlayerBaseProfile playerBaseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+            PlayerBaseProfile playerBaseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
             int amount = itemByPlace.price() * amountBuy;
 
             if (playerBaseProfile.has(amount, type)) {
@@ -78,7 +78,7 @@ public class ShopMenu extends InventoryBuilder {
                     if (crate == null) {
                         ItemUtils.giveOrDrop(player, itemByPlace.stack());
                     } else {
-                        plugin.getUserManager().addVirtualKeys(player.getUniqueId(), crate, amountBuy);
+                        platform.getUserManager().addVirtualKeys(player.getUniqueId(), crate, amountBuy);
                     }
 
                     player.playSound(ItemRepo.CLICK);
@@ -95,7 +95,7 @@ public class ShopMenu extends InventoryBuilder {
         }
 
         if (slot == 49) {
-            plugin.getCrateManager().getDatabaseManager().getUltimateMenuManager().open(player, shopMenu.getCrate());
+            platform.getCrateManager().getDatabaseManager().getUltimateMenuManager().open(player, shopMenu.getCrate());
         }
     }
 }

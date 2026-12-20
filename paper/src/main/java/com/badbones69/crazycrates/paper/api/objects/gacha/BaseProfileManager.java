@@ -17,7 +17,7 @@ public class BaseProfileManager implements Listener {
     private final ConcurrentHashMap<String, PlayerBaseProfile> profilesCache = new ConcurrentHashMap<>();
 
     public BaseProfileManager() {
-        this.databaseManager = plugin.getCrateManager().getDatabaseManager();
+        this.databaseManager = plugin.getPlatform().getCrateManager().getDatabaseManager();
         startSavingTask();
     }
 

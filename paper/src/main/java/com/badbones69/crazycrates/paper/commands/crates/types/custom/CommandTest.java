@@ -13,7 +13,7 @@ public class CommandTest extends BaseCommand {
     @Command(value = "gacha")
     @Permission(value = "", def = PermissionDefault.TRUE)
     public void onTest(Player player) {
-        if (crateManager.isInOpeningList(player)) {
+        if (cacheManager.hasOpeningCrate(player.getUniqueId())) {
             player.sendMessage(Component.text("You are already opening a crate.", NamedTextColor.RED));
             return;
         }

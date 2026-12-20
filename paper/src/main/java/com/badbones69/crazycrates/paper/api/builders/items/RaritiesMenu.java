@@ -1,12 +1,12 @@
 package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.RaritySettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Rarity;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -33,7 +33,7 @@ public class RaritiesMenu extends InventoryBuilder {
 
             ItemStack item;
             if (raritySettings.is5050Enabled()) {
-                item = new LegacyItemBuilder(plugin, ItemType.CHEST).setDisplayName(rarity.name())
+                item = new ItemBuilder(ItemType.CHEST).withDisplayName(rarity.name())
                         .addDisplayLore("<white>STANDARD")
                         .addDisplayLore("- <white>Kliknuti <red><b>LEVYM</red> tlacitkem pro <red><b>PRIDANI</red> itemu do crate</white>")
                         .addDisplayLore("- <white>Kliknuti <red><b>PRAVYM</red> tlacitkem pro <red><b>ODEBRANI</red> itemu z crate</white>")
@@ -42,7 +42,7 @@ public class RaritiesMenu extends InventoryBuilder {
                 getInventory().addItem(item);
             }
 
-            item = new LegacyItemBuilder(plugin, ItemType.CHEST).setDisplayName(rarity.name())
+            item = new ItemBuilder(ItemType.CHEST).withDisplayName(rarity.name())
                     .addDisplayLore("<white>LIMITED")
                     .addDisplayLore("- <white>Kliknuti <red><b>LEVYM</red> tlacitkem pro <red><b>PRIDANI</red> itemu do crate</white>")
                     .addDisplayLore("- <white>Kliknuti <red><b>PRAVYM</red> tlacitkem pro <red><b>ODEBRANI</red> itemu z crate</white>")

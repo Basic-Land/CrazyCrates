@@ -1,11 +1,11 @@
 package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ItemManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Table;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -27,8 +27,8 @@ public class ItemAddMenu extends InventoryBuilder {
     @Override
     public InventoryBuilder build() {
         Inventory inventory = getInventory();
-        LegacyItemBuilder builder = new LegacyItemBuilder(plugin, ItemType.CHEST);
-        builder.setDisplayName("<green>Save Items");
+        CustomBuilder builder = new CustomBuilder(ItemType.CHEST.createItemStack());
+        builder.withDisplayName("<green>Save Items");
         builder.addDisplayLore("");
         builder.addDisplayLore("<gray><b>Right click to close.");
         builder.addDisplayLore("<gray><b>Left click to save.");
@@ -61,7 +61,7 @@ public class ItemAddMenu extends InventoryBuilder {
 
     private void saveItems(ItemStack[] items, ItemAddMenu holder) {
         RewardType type = holder.type;
-        ItemManager itemManager = holder.plugin.getCrateManager().getDatabaseManager().getItemManager();
+        ItemManager itemManager = holder.platform.getCrateManager().getDatabaseManager().getItemManager();
         if (type.equals(RewardType.SHOP)) {
             Arrays.stream(items).filter(item -> item != null && item.getType() != Material.AIR).forEach(item -> itemManager.addItem(item, Table.SHOP_ITEMS));
             return;

@@ -11,6 +11,7 @@ import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NonNull;
+import static com.badbones69.crazycrates.paper.api.CrazyCratesPaper.LOGGER;
 
 public record ItemConData(ItemStack stack, int constellation, String owner, Object2IntOpenHashMap<Enchantment> defEnchants, int defMaxDurability) {
     private static final Registry<Enchantment> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
@@ -34,7 +35,7 @@ public record ItemConData(ItemStack stack, int constellation, String owner, Obje
             compoundWrapper.values().forEach(tagValue1 -> {
                 NamespacedKey key = NamespacedKey.fromString(tagValue1.name());
                 if (key == null) {
-                    CrazyCrates.LOGGER.severe("Invalid enchantment key: " + tagValue1.name());
+                    LOGGER.severe("Invalid enchantment key: " + tagValue1.name());
                     return;
                 }
                 defEnchants.put(registry.get(key), Integer.parseInt(tagValue1.value()));

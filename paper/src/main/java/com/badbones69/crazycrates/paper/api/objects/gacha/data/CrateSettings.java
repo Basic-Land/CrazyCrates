@@ -50,8 +50,8 @@ public class CrateSettings {
     private final Crate crate;
     private final BannerPackage bannerPackage;
 
-    public CrateSettings(FileConfiguration config, String crateName, Crate crate) {
-        String path = "Crate.Gacha.settings";
+    public CrateSettings(ConfigurationSection config, String crateName, Crate crate) {
+        String path = "Gacha.settings";
 
         this.crateName = crateName.replace(".yml", "");
         this.crate = crate;
@@ -71,7 +71,7 @@ public class CrateSettings {
 
         for (Rarity rarity : Rarity.values()) {
             String rarityName = rarity.name().toLowerCase();
-            path = "Crate.Gacha.rarity." + rarityName;
+            path = "Gacha.rarity." + rarityName;
             if (!config.isConfigurationSection(path)) continue;
 
             RaritySettings raritySettings = new RaritySettings(
@@ -90,7 +90,7 @@ public class CrateSettings {
             rarityMap.put(rarity, raritySettings);
         }
 
-        PaperCustomFile customFile = (PaperCustomFile) plugin.getFileManager().getCustomFiles()
+        PaperCustomFile customFile = (PaperCustomFile) plugin.getPlatform().getFileManager().getFiles()
                 .values()
                 .stream()
                 .filter(f -> f.getPrettyName().equals(bannerFile) && f instanceof PaperCustomFile)
@@ -114,8 +114,8 @@ public class CrateSettings {
         Optional<BannerData> currentBanner = bannerPackage.getBanner();
         if (currentBanner.isEmpty()) return;
 
-        FileConfiguration crateFile = crate.getFile();
-        String path = "Crate.Gacha";
+        ConfigurationSection crateFile = crate.getSection();
+        String path = "Gacha";
         crateFile.set(path + ".standard", null);
         crateFile.set(path + ".limited", null);
 
@@ -207,11 +207,11 @@ public class CrateSettings {
     }
 
     public void loadItems(Crate crate, List<Prize> prizes, DatabaseManager databaseManager) {
-        FileConfiguration config = crate.getFile();
+        ConfigurationSection config = crate.getSection();
         List<Tier> tiers = crate.getTiers();
         boolean emptyTiers = tiers.isEmpty();
 
-        String path = "Crate.Gacha";
+        String path = "Gacha";
         ConfigurationSection section = config.getConfigurationSection(path + ".extra-reward");
 
         if (section != null) {
@@ -238,12 +238,12 @@ public class CrateSettings {
                 tier = tiers.stream().filter(t -> t.getName().equals(rarityName)).findFirst().orElseThrow();
             }
 
-            path = "Crate.Gacha.standard." + rarityName;
+            path = "Gacha.standard." + rarityName;
             RewardType type = RewardType.STANDARD;
 
             addItems(prizes, databaseManager, config, path, type, rarity, tier);
 
-            path = "Crate.Gacha.limited." + rarityName;
+            path = "Gacha.limited." + rarityName;
             type = RewardType.LIMITED;
 
             addItems(prizes, databaseManager, config, path, type, rarity, tier);
@@ -252,7 +252,7 @@ public class CrateSettings {
         }
     }
 
-    private void addItems(List<Prize> prizes, DatabaseManager databaseManager, FileConfiguration config, String path, RewardType type, Rarity rarity, Tier tier) {
+    private void addItems(List<Prize> prizes, DatabaseManager databaseManager, ConfigurationSection config, String path, RewardType type, Rarity rarity, Tier tier) {
         ConfigurationSection section = config.getConfigurationSection(path);
         if (section == null) return;
         for (String key : section.getKeys(false)) {
@@ -266,7 +266,7 @@ public class CrateSettings {
         }
     }
 
-    private void item(String key, DatabaseManager databaseManager, RewardType type, Rarity rarity, Tier tier, List<Prize> prizes, FileConfiguration config, String path) {
+    private void item(String key, DatabaseManager databaseManager, RewardType type, Rarity rarity, Tier tier, List<Prize> prizes, ConfigurationSection config, String path) {
         String rewardName = key + "_" + type.name();
         int id = Integer.parseInt(key);
 

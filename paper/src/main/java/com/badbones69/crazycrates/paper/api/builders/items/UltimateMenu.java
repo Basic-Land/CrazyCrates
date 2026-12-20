@@ -1,8 +1,8 @@
 package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.banners.BannerData;
@@ -16,6 +16,7 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.UltimateM
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.ClickListener;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.Bukkit;
@@ -48,7 +49,7 @@ public class UltimateMenu extends InventoryBuilder {
 
     public UltimateMenu(Crate crate, Player player, Component trans) {
         super(crate, player, 54, trans);
-        manager = CrazyCrates.getPlugin().getCrateManager().getDatabaseManager();
+        manager = CrazyCrates.getPlugin().getPlatform().getCrateManager().getDatabaseManager();
         player.getInventory().clear();
 
         int page = 0;
@@ -71,7 +72,7 @@ public class UltimateMenu extends InventoryBuilder {
     }
 
     private UltimateMenu(Player player, Component trans, int page, int selectedCrate) {
-        DatabaseManager databaseManager = CrazyCrates.getPlugin().getCrateManager().getDatabaseManager();
+        DatabaseManager databaseManager = CrazyCrates.getPlugin().getPlatform().getCrateManager().getDatabaseManager();
         List<List<CrateSettings>> split = databaseManager.getCrateSettingsSplit();
         super(split.get(page).get(selectedCrate).getCrate(), player, 54, trans);
         manager = databaseManager;
@@ -107,7 +108,7 @@ public class UltimateMenu extends InventoryBuilder {
         int slot = e.getRawSlot();
         if (slot < 0) return;
 
-        CrazyCrates plugin = ultimateMenu.plugin;
+        CrazyCratesPaper plugin = ultimateMenu.platform;
         Player player = ultimateMenu.getPlayer();
         Crate crate = ultimateMenu.getCrate();
 
@@ -228,7 +229,7 @@ public class UltimateMenu extends InventoryBuilder {
             player.playSound(ItemRepo.CRATE);
             crateManager.openCrate(player, crate, KeyType.virtual_key, player.getLocation(), false, false, EventType.event_crate_opened);
         } else {
-            PlayerBaseProfile playerBaseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+            PlayerBaseProfile playerBaseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
             int keysNeeded = size - keys;
             int premium = keysNeeded * 160;
 
@@ -249,11 +250,11 @@ public class UltimateMenu extends InventoryBuilder {
         playerInventory.setItem(20, no);
         playerInventory.setItem(21, no);
 
-        LegacyItemBuilder shopVotePremiumYes = ItemRepo.SHOP_VOTE_PREMIUM_YES;
+        CustomBuilder shopVotePremiumYes = ItemRepo.SHOP_VOTE_PREMIUM_YES;
 
-        shopVotePremiumYes.addLorePlaceholder("{keys}", keysNeeded + "");
-        shopVotePremiumYes.addLorePlaceholder("{premium}", premiumNeeded + "");
-        shopVotePremiumYes.addLorePlaceholder("{currency}", CurrencyType.PREMIUM_CURRENCY.translateMM());
+        shopVotePremiumYes.addPlaceholder("{keys}", keysNeeded + "");
+        shopVotePremiumYes.addPlaceholder("{premium}", premiumNeeded + "");
+        shopVotePremiumYes.addPlaceholder("{currency}", CurrencyType.PREMIUM_CURRENCY.translateMM());
 
         ItemStack yes = shopVotePremiumYes.asItemStack();
 
@@ -270,7 +271,7 @@ public class UltimateMenu extends InventoryBuilder {
         playerInventory.setItem(20, no);
         playerInventory.setItem(21, no);
 
-        LegacyItemBuilder shopVoteTokensYes = ItemRepo.OPEN_STORE;
+        CustomBuilder shopVoteTokensYes = ItemRepo.OPEN_STORE;
 
         playerInventory.setItem(23, shopVoteTokensYes.asItemStack());
         playerInventory.setItem(24, shopVoteTokensYes.asItemStack());
@@ -281,20 +282,20 @@ public class UltimateMenu extends InventoryBuilder {
         int slot = 0;
         int crate = 0;
 
-        LegacyItemBuilder selectedMain = ItemRepo.SELECTED;
-        LegacyItemBuilder unselectedMain = ItemRepo.UNSELECTED;
-        LegacyItemBuilder mainCrate = new LegacyItemBuilder(plugin, ItemRepo.MAIN_MENU_NAME, true);
+        CustomBuilder selectedMain = ItemRepo.SELECTED;
+        CustomBuilder unselectedMain = ItemRepo.UNSELECTED;
+        CustomBuilder mainCrate = new CustomBuilder(ItemRepo.MAIN_MENU_NAME.asItemStack());
 
         for (CrateSettings setting : manager.getCrateSettingsSplit().get(currentPage)) {
             if (setting == null) continue;
 
-            selectedMain.setDisplayName("<green><b>" + setting.getCrateName());
-            unselectedMain.setDisplayName("<red><b>" + setting.getCrateName());
+            selectedMain.withDisplayName("<green><b>" + setting.getCrateName());
+            unselectedMain.withDisplayName("<red><b>" + setting.getCrateName());
 
             if (crate == selectedCrate) {
-                getInventory().setItem(slot, new LegacyItemBuilder(plugin, selectedMain, true).setCustomModelData(1000002).asItemStack());
+                getInventory().setItem(slot, new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000002).asItemStack());
 
-                selectedMain = new LegacyItemBuilder(plugin, selectedMain, true).setCustomModelData(1000003);
+                selectedMain = new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000003);
                 getInventory().setItem(slot + 1, selectedMain.asItemStack());
                 getInventory().setItem(slot + 2, selectedMain.asItemStack());
 
@@ -302,9 +303,9 @@ public class UltimateMenu extends InventoryBuilder {
                 mainCrate.setCustomModelData(model);
                 getPlayer().getInventory().setItem(29, mainCrate.asItemStack());
             } else {
-                getInventory().setItem(slot, new LegacyItemBuilder(plugin, unselectedMain, true).setCustomModelData(1000002).asItemStack());
+                getInventory().setItem(slot, new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000002).asItemStack());
 
-                unselectedMain = new LegacyItemBuilder(plugin, unselectedMain, true).setCustomModelData(1000001);
+                unselectedMain = new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000001);
 
                 getInventory().setItem(slot + 1, unselectedMain.asItemStack());
                 getInventory().setItem(slot + 2, unselectedMain.asItemStack());
@@ -319,7 +320,7 @@ public class UltimateMenu extends InventoryBuilder {
         PlayerInventory playerInventory = getPlayer().getInventory();
         playerInventory.setItem(27, ItemRepo.MAIN_MENU.asItemStack());
         Optional<BannerData> banner = getCrate().getCrateSettings().getBannerPackage().getBanner();
-        playerInventory.setItem(28, new LegacyItemBuilder(plugin, ItemRepo.BANNER, true).setCustomModelData(banner.map(BannerData::modelData).orElse(2000001)).asItemStack());
+        playerInventory.setItem(28, new CustomBuilder(ItemRepo.BANNER.asItemStack()).setCustomModelData(banner.map(BannerData::modelData).orElse(2000001)).asItemStack());
     }
 
     private void setItemsPlayerInv() {
@@ -350,11 +351,11 @@ public class UltimateMenu extends InventoryBuilder {
     }
 
     private int getKeys(Player player, Crate crate) {
-        return plugin.getUserManager().getVirtualKeys(player.getUniqueId(), crate.getFileName());
+        return platform.getUserManager().getVirtualKeys(player.getUniqueId(), crate.getFileName());
     }
 
     private void addKeys(Player player, Crate crate, int amount) {
-        plugin.getUserManager().addVirtualKeys(player.getUniqueId(), crate.getFileName(), amount);
+        platform.getUserManager().addVirtualKeys(player.getUniqueId(), crate.getFileName(), amount);
     }
 
     private void close(Player player) {
@@ -369,7 +370,7 @@ public class UltimateMenu extends InventoryBuilder {
             if (!(e.getPlayer() instanceof Player player)) return;
 
             InventoryCloseEvent.Reason reason = e.getReason();
-            UltimateMenuManager menuManager = plugin.getCrateManager().getDatabaseManager().getUltimateMenuManager();
+            UltimateMenuManager menuManager = plugin.getPlatform().getCrateManager().getDatabaseManager().getUltimateMenuManager();
 
             if (e.getInventory().getHolder(false) instanceof UltimateMenu &&
                     (reason.equals(InventoryCloseEvent.Reason.PLAYER) || reason.equals(InventoryCloseEvent.Reason.PLUGIN))) {
@@ -395,7 +396,7 @@ public class UltimateMenu extends InventoryBuilder {
         @EventHandler(priority = EventPriority.LOWEST)
         public void kokotUmrel(PlayerDeathEvent e) {
             Player player = e.getEntity();
-            UltimateMenuManager menuManager = plugin.getCrateManager().getDatabaseManager().getUltimateMenuManager();
+            UltimateMenuManager menuManager = plugin.getPlatform().getCrateManager().getDatabaseManager().getUltimateMenuManager();
 
             if (player.getOpenInventory().getTopInventory().getHolder(false) instanceof UltimateMenu ||
                     menuManager.isActiveMenuUser(player)) {

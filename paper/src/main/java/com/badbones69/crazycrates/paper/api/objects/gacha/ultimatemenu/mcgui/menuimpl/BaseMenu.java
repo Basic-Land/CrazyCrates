@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.shop.ShopManager;
@@ -14,7 +15,8 @@ import java.util.HashMap;
 public abstract class BaseMenu implements MCGUIContent {
     private static final CanvasSettings CANVAS_SETTINGS = new CanvasSettings(1024, 640, true, 0, false);
     protected static final CrazyCrates plugin = CrazyCrates.getPlugin();
-    protected static final DatabaseManager databaseManager = plugin.getCrateManager().getDatabaseManager();
+    protected static final CrazyCratesPaper platform = plugin.getPlatform();
+    protected static final DatabaseManager databaseManager = platform.getCrateManager().getDatabaseManager();
     protected static final ShopManager shopManager = databaseManager.getShopManager();
 
     @Override

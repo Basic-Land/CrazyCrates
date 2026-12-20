@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
+import com.badbones69.crazycrates.paper.api.CrazyCratesPaper;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
@@ -22,7 +23,7 @@ import static net.kyori.adventure.text.Component.translatable;
 
 @UtilityClass
 public final class ComponentBuilder {
-    private static final CrazyCrates plugin = CrazyCrates.getPlugin();
+    private static final CrazyCratesPaper plugin = CrazyCrates.getPlugin().getPlatform();
     private static final Key KEY = Key.key("space", "default");
     private static final TextColor COLOR = NamedTextColor.WHITE;
     private static final Component SPACE_BACK = space("space.-45");
@@ -264,7 +265,7 @@ public final class ComponentBuilder {
                 case 'f','k' -> 5;
                 case 'l', '│', 'í' -> 3;
                 default -> {
-                    plugin.getLogger().warning("Unknown character: " + c);
+                    CrazyCratesPaper.LOGGER.warning("Unknown character: " + c);
                     yield 0;
                 }
             };

@@ -2,7 +2,6 @@ package com.badbones69.crazycrates.paper.api.objects.gacha.shop;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.builders.items.ShopMenu;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
@@ -11,7 +10,9 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.enums.ShopID;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Table;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ComponentBuilder;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
-import com.ryderbelserion.fusion.paper.files.FileManager;
+import com.ryderbelserion.fusion.files.FileManager;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import com.ryderbelserion.fusion.paper.files.types.PaperCustomFile;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -33,10 +34,10 @@ public class ShopManager {
 
     public ShopManager(DatabaseManager databaseManager) {
         plugin = CrazyCrates.getPlugin();
-        FileManager yamlManager = plugin.getFileManager();
+        FileManager yamlManager = plugin.getPlatform().getFileManager();
         limitManager = new LimitManager();
 
-        yamlManager.getCustomFiles()
+        yamlManager.getFiles()
                 .values()
                 .stream()
                 .filter(customFile -> customFile.getPath().getParent().toString().contains("shops"))
@@ -146,7 +147,7 @@ public class ShopManager {
         if (shopItem == null) return null;
         ShopPurchase shopPurchase = limitManager.getData(player, shopData.shopID(), shopItem, 0);
         ItemStack stack = shopItem.stack().clone();
-        LegacyItemBuilder itemBuilder = new LegacyItemBuilder(plugin, stack);
+        ItemBuilder itemBuilder = new ItemBuilder(stack);
 
         CurrencyType type = shopItem.currencyType();
         if (type == null) {
@@ -169,27 +170,27 @@ public class ShopManager {
 
         int slot = 0;
 
-        LegacyItemBuilder selectedMain = ItemRepo.SHOP_SELECTED;
-        LegacyItemBuilder unselectedMain = ItemRepo.SHOP_UNSELECTED;
+        CustomBuilder selectedMain = ItemRepo.SHOP_SELECTED;
+        CustomBuilder unselectedMain = ItemRepo.SHOP_UNSELECTED;
         Inventory inv = builder.getInventory();
 
         for (ShopData shopData : shops) {
-            selectedMain.setDisplayName("<green><b>" + shopData.shopName());
-            unselectedMain.setDisplayName("<red><b>" + shopData.shopName());
+            selectedMain.withDisplayName("<green><b>" + shopData.shopName());
+            unselectedMain.withDisplayName("<red><b>" + shopData.shopName());
 
             ShopID shopID = shopData.shopID();
             int ordinal = shopID.ordinal();
 
             if (selected == shopID) {
-                inv.setItem(slot, new LegacyItemBuilder(plugin, selectedMain, true).setCustomModelData(1000007 - ordinal).asItemStack());
+                inv.setItem(slot, new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000007 - ordinal).asItemStack());
 
-                ItemStack selectedStack = new LegacyItemBuilder(plugin, selectedMain, true).setCustomModelData(1000003).asItemStack();
+                ItemStack selectedStack = new CustomBuilder(selectedMain.asItemStack()).setCustomModelData(1000003).asItemStack();
                 inv.setItem(slot + 1, selectedStack);
                 inv.setItem(slot + 2, selectedStack);
             } else {
-                inv.setItem(slot, new LegacyItemBuilder(plugin, unselectedMain, true).setCustomModelData(1000007 - ordinal).asItemStack());
+                inv.setItem(slot, new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000007 - ordinal).asItemStack());
 
-                ItemStack unselected = new LegacyItemBuilder(plugin, unselectedMain, true).setCustomModelData(1000001).asItemStack();
+                ItemStack unselected = new CustomBuilder(unselectedMain.asItemStack()).setCustomModelData(1000001).asItemStack();
                 inv.setItem(slot + 1, unselected);
                 inv.setItem(slot + 2, unselected);
             }

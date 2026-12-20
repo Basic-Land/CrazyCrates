@@ -33,7 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static com.badbones69.crazycrates.paper.CrazyCrates.LOGGER;
+import static com.badbones69.crazycrates.paper.api.CrazyCratesPaper.LOGGER;
 
 public class DatabaseManager {
     private final DatabaseConnection connection;

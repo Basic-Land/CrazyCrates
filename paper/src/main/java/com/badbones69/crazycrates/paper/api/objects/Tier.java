@@ -9,6 +9,7 @@ import com.ryderbelserion.fusion.core.api.enums.Level;
 import com.ryderbelserion.fusion.core.utils.StringUtils;
 import com.ryderbelserion.fusion.paper.FusionPaper;
 import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -52,7 +53,7 @@ public class Tier {
         this.name = tier;
         this.coloredName = stack.name();
         this.lore = stack.lore();
-        this.item = new LegacyItemBuilder(plugin, stack.material().asItemType()).setCustomModelData(stack.modelData());
+        this.item = new ItemBuilder(new CustomBuilder(new ItemStack(stack.material())).setCustomModelData(stack.modelData()).asItemStack());
         this.weight = chance;
         this.slot = slot;
     }

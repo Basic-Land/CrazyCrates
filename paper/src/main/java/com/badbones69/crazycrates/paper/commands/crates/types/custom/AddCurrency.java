@@ -1,9 +1,9 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.custom;
 
-import com.badbones69.crazycrates.paper.api.PlayerBuilder;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.CurrencyType;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
+import com.ryderbelserion.fusion.paper.builders.items.PlayerBuilder;
 import dev.triumphteam.cmd.bukkit.annotation.Permission;
 import dev.triumphteam.cmd.core.annotations.Command;
 import dev.triumphteam.cmd.core.annotations.Optional;
@@ -21,25 +21,25 @@ public class AddCurrency extends BaseCommand {
     public void add(CommandSender sender, @Suggestion("currencies") String type, @Suggestion("numbers") int i, @Optional @Suggestion("players") PlayerBuilder target) {
         switch (sender) {
             case Player player -> {
-                if (target == null || target.getPlayer() == null) {
+                if (target == null || target.getPlayer().isEmpty()) {
                     addTokens(player, type, i);
                     return;
                 }
-                addTokens(target.getPlayer(), type, i);
+                addTokens(target.getPlayer().get(), type, i);
             }
             case CommandSender console -> {
-                if (target == null || target.getPlayer() == null) {
+                if (target == null || target.getPlayer().isEmpty()) {
                     console.sendMessage("You must specify a player to add tokens to.");
                     return;
                 }
 
-                addTokens(target.getPlayer(), type, i);
+                addTokens(target.getPlayer().get(), type, i);
             }
         }
     }
 
     private void addTokens(Player player, String type, int i) {
-        PlayerBaseProfile playerBaseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+        PlayerBaseProfile playerBaseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
         CurrencyType currency = CurrencyType.getFromName(type);
 
         if (type.equals("vote")) {

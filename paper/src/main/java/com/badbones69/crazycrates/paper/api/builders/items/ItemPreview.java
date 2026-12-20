@@ -2,7 +2,6 @@ package com.badbones69.crazycrates.paper.api.builders.items;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ItemManager;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Rarity;
@@ -10,6 +9,8 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.enums.RewardType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Table;
 import com.badbones69.crazycrates.paper.api.objects.gacha.util.Pair;
 import com.google.common.collect.Lists;
+import com.ryderbelserion.fusion.paper.builders.items.ItemBuilder;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import cz.basicland.blibs.spigot.utils.item.NBT;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -35,14 +36,14 @@ public class ItemPreview extends InventoryBuilder {
     private int page = 0;
 
     public ItemPreview(Player player, int size, String title, Table type) {
-        super(player, title, size);
+        super(player, title, size, null);
         this.type = null;
         this.editing = false;
         this.rarity = null;
         this.raritiesMenu = null;
         this.leftClick = true;
         this.table = type;
-        ItemManager itemManager = CrazyCrates.getPlugin().getCrateManager().getDatabaseManager().getItemManager();
+        ItemManager itemManager = CrazyCrates.getPlugin().getPlatform().getCrateManager().getDatabaseManager().getItemManager();
         items = itemManager.getAllItemsFromCache(type).entrySet().stream()
                 .map(entry -> new Pair<>(entry.getKey(), entry.getValue().clone()))
                 .collect(Collectors.toList());
@@ -56,7 +57,7 @@ public class ItemPreview extends InventoryBuilder {
         this.editing = true;
         this.rarity = rarity;
         this.table = Table.ALL_ITEMS;
-        ItemManager itemManager = CrazyCrates.getPlugin().getCrateManager().getDatabaseManager().getItemManager();
+        ItemManager itemManager = CrazyCrates.getPlugin().getPlatform().getCrateManager().getDatabaseManager().getItemManager();
         items = itemManager.getAllItemsFromCache(Table.ALL_ITEMS).entrySet().stream()
                 .filter(entry -> leftClick != ids.contains(entry.getKey()))
                 .map(entry -> new Pair<>(entry.getKey(), entry.getValue().clone()))
@@ -100,13 +101,13 @@ public class ItemPreview extends InventoryBuilder {
 
         // Add page navigation items
         if (page > 0) {
-            LegacyItemBuilder previousPage = new LegacyItemBuilder(plugin, ItemType.ARROW).setDisplayName("<green>Previous Page");
+            ItemBuilder previousPage = new ItemBuilder(ItemType.ARROW).withDisplayName("<green>Previous Page");
             // Add previous page item
             getInventory().setItem(getSize() - 9, previousPage.asItemStack());
         }
 
         if (page < totalPages - 1) {
-            LegacyItemBuilder nextPage = new LegacyItemBuilder(plugin, ItemType.ARROW).setDisplayName("<green>Next Page");
+            ItemBuilder nextPage = new ItemBuilder(ItemType.ARROW).withDisplayName("<green>Next Page");
             // Add next page item
             getInventory().setItem(getSize() - 1, nextPage.asItemStack());
         }
@@ -146,22 +147,22 @@ public class ItemPreview extends InventoryBuilder {
                 crate.getCrateSettings().addItem(type, id, rarity, item, crate);
 
                 boolean extra = type.equals(RewardType.EXTRA_REWARD);
-                String base = "Crate.Gacha.";
+                String base = "Gacha.";
                 String path = extra ? base + "extra-reward.items" : base + type.name().toLowerCase() + "." + rarity.name().toLowerCase() + ".list";
 
-                List<Integer> ids = crate.getFile().getIntegerList(path);
+                List<Integer> ids = crate.getSection().getIntegerList(path);
 
                 if (holder.leftClick) {
                     ids.add(id);
                 } else if (ids.contains(id)) {
                     ids.remove((Integer) id);
                 } else if (!extra) {
-                    crate.getFile().set(base + type.name().toLowerCase() + "." + rarity.name().toLowerCase() + "." + id, null);
+                    crate.getSection().set(base + type.name().toLowerCase() + "." + rarity.name().toLowerCase() + "." + id, null);
                 } else {
                     throw new IllegalStateException("Detected type EXTRA_REWARD this shouldn't happen.");
                 }
 
-                if (!extra) crate.getFile().set(path, ids);
+                if (!extra) crate.getSection().set(path, ids);
 
                 crate.saveFile();
                 player.openInventory(holder.raritiesMenu.getInventory());
@@ -175,7 +176,7 @@ public class ItemPreview extends InventoryBuilder {
 
     private void add() {
         if (editing) {
-            LegacyItemBuilder back = new LegacyItemBuilder(plugin, ItemType.CHEST).setDisplayName("<green>Go back");
+            ItemBuilder back = new ItemBuilder(ItemType.CHEST).withDisplayName("<green>Go back");
             getInventory().setItem(getSize() - 5, back.asItemStack());
         }
     }

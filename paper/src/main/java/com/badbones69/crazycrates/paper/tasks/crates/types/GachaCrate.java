@@ -1,7 +1,6 @@
 package com.badbones69.crazycrates.paper.tasks.crates.types;
 
 import com.badbones69.crazycrates.paper.api.builders.CrateBuilder;
-import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
@@ -17,6 +16,7 @@ import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.types.roulette.RouletteStandard;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
+import com.ryderbelserion.fusion.paper.builders.items.types.custom.CustomBuilder;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemType;
 import org.jetbrains.annotations.NotNull;
@@ -26,47 +26,43 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GachaCrate extends CrateBuilder {
-    @NotNull
-    private final CrateManager crateManager = this.plugin.getCrateManager();
-    @NotNull
-    private final BukkitUserManager userManager = this.plugin.getUserManager();
     private final DatabaseManager playerDataManager = crateManager.getDatabaseManager();
     private final GachaSystem gachaSystem = crateManager.getGachaSystem();
 
     public GachaCrate(Crate crate, Player player, int size) {
-        super(crate, player, size);
+        super(crate, player, player.getLocation(), size);
     }
 
     @Override
-    public void open(@NotNull KeyType type, boolean checkHand, boolean isSilent, EventType eventType) {
-        // Crate event failed so we return.
-        if (isCrateEventValid(type, checkHand, isSilent, eventType)) {
+    public void open(@NotNull KeyType type, boolean checkHand, boolean isSilent, int amount_, EventType eventType) {
+        Player player = getPlayer();
+        boolean sneak = player.isSneaking();
+        int amount = sneak ? 10 : 1;
+
+        if (isCrateEventValid(type, checkHand, isSilent, amount, eventType)) {
             return;
         }
 
-        String playerName = getPlayer().getName();
+        String playerName = player.getName();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(getCrate().getFileName());
 
         PlayerProfile playerProfile = playerDataManager.getPlayerProfile(playerName, crateSettings, false);
-        PlayerBaseProfile baseProfile = this.plugin.getBaseProfileManager().getPlayerBaseProfile(playerName);
+        PlayerBaseProfile baseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(playerName);
 
         String chosenReward = playerProfile.getChosenReward();
         GachaType gachaType = crateSettings.getGachaType();
 
         if (!gachaType.equals(GachaType.NORMAL) && (chosenReward == null || chosenReward.isEmpty())) {
-            getPlayer().sendMessage("<red>You have not chosen a reward yet. Please choose a reward using menu");
-            crateManager.removePlayerFromOpeningList(getPlayer());
+            player.sendMessage("<red>You have not chosen a reward yet. Please choose a reward using menu");
+            cacheManager.removeActiveCrate(player.getUniqueId());
             return;
         }
 
-        boolean sneak = getPlayer().isSneaking();
-        int amount = sneak ? 10 : 1;
-
-        boolean keyCheck = this.userManager.takeKeys(getPlayer().getUniqueId(), getCrate().getFileName(), type, amount, checkHand);
+        boolean keyCheck = this.userManager.takeKeys(player.getUniqueId(), getCrate().getFileName(), type, amount, checkHand);
 
         if (!keyCheck) {
-            MiscUtils.failedToTakeKey(getPlayer(), getCrate().getFileName());
-            this.crateManager.removePlayerFromOpeningList(getPlayer());
+            //MiscUtils.failedToTakeKey(player, getCrate().getFileName());
+            cacheManager.removeActiveCrate(player.getUniqueId());
             return;
         }
 
@@ -98,7 +94,7 @@ public class GachaCrate extends CrateBuilder {
         baseProfile.addStellarShards(stellarShards);
 
         setItem(37, ItemRepo.BORDER.asItemStack());
-        setItem(8, new LegacyItemBuilder(plugin, ItemType.PLAYER_HEAD).setDisplayName("<green>Skip").setCustomModelData(1000002).asItemStack());
+        setItem(8, new CustomBuilder(ItemType.PLAYER_HEAD.createItemStack()).withDisplayName("<green>Skip").setCustomModelData(1000002).asItemStack());
 
         addCrateTask(new RouletteStandard(this, items, sneak).runAtFixedRate(1, 2));
 

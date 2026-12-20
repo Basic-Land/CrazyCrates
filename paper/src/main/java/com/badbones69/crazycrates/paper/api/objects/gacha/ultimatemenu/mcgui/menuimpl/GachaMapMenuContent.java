@@ -131,9 +131,9 @@ public class GachaMapMenuContent extends BaseMenu {
 
     @Override
     public void populate(MapMenu menu, Player player) {
-        int virtualKeys = plugin.getUserManager().getVirtualKeys(player.getUniqueId(), crateSettings.getCrateName());
+        int virtualKeys = platform.getUserManager().getVirtualKeys(player.getUniqueId(), crateSettings.getCrateName());
         PlayerProfile playerProfile = databaseManager.getPlayerProfile(player.getName(), crateSettings, false);
-        PlayerBaseProfile baseProfile = plugin.getBaseProfileManager().getPlayerBaseProfile(player.getName());
+        PlayerBaseProfile baseProfile = platform.getBaseProfileManager().getPlayerBaseProfile(player.getName());
 
         int epic = playerProfile.getPity(Rarity.EPIC).first();
         int legendary = playerProfile.getPity(Rarity.LEGENDARY).first();

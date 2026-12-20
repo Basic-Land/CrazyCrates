@@ -11,8 +11,6 @@ import com.badbones69.crazycrates.paper.tasks.menus.CrateTierMenu;
 import com.badbones69.crazycrates.paper.api.objects.crates.CrateHologram;
 import com.badbones69.crazycrates.paper.api.enums.other.keys.ItemKeys;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
-import com.badbones69.common.config.ConfigManager;
-import com.badbones69.common.config.impl.ConfigKeys;
 import com.badbones69.crazycrates.paper.managers.BukkitUserManager;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import com.badbones69.crazycrates.paper.tasks.crates.effects.SoundEffect;
@@ -349,10 +347,10 @@ public class Crate {
 
             case casino -> this.tierSum = calculateTierSum();
         }
-        ConfigurationSection gachaSection = file.getConfigurationSection("Crate.Gacha");
+        ConfigurationSection gachaSection = section.getConfigurationSection("Gacha");
         CrateSettings crateSettings = null;
         if (gachaSection != null) {
-            crateSettings = new CrateSettings(file, name, this);
+            crateSettings = new CrateSettings(section, name, this);
         }
         this.crateSettings = crateSettings;
     }

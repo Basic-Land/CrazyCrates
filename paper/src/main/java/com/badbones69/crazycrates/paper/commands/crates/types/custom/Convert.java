@@ -17,7 +17,7 @@ public class Convert extends BaseCommand {
     @Command(value = "convert")
     @Permission(value = "crates.convert", def = PermissionDefault.OP)
     public void onConvert(Player player) {
-        DatabaseManager databaseManager = plugin.getCrateManager().getDatabaseManager();
+        DatabaseManager databaseManager = platform.getCrateManager().getDatabaseManager();
 
         if (DatabaseManager.getVersion() == 2) {
             System.out.println("Already converted to new format.");
