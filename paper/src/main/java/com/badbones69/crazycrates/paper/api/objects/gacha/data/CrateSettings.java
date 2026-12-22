@@ -280,7 +280,11 @@ public class CrateSettings {
         if (type == RewardType.LIMITED && rarity.isLegendary()) {
             nbt.setInteger("constellation", 0);
             nbt.setString("owner", "none");
-            nbt.setInteger("defMaxDurability", item.getDataOrDefault(DataComponentTypes.MAX_DAMAGE, item.getType().getDefaultData(DataComponentTypes.MAX_DAMAGE)));
+            Integer defaultData = item.getType().getDefaultData(DataComponentTypes.MAX_DAMAGE);
+            if (defaultData == null) {
+                defaultData = 0;
+            }
+            nbt.setInteger("defMaxDurability", item.getDataOrDefault(DataComponentTypes.MAX_DAMAGE, defaultData));
             item.getEnchantments().forEach((enchantment, level) ->
                     nbt.setToCompound("gacha_default_enchants", enchantment.getKey().toString(), level, DataType.INT));
         }
