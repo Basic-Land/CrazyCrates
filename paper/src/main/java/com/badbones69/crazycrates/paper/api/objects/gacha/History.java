@@ -107,7 +107,7 @@ public class History extends Pages<Result> {
         return Component.text("» ", NamedTextColor.DARK_GRAY, TextDecoration.BOLD)
                 .append(JSONComponentSerializer.json().deserialize(entry.getItemName()).hoverEvent(getHover(entry, rarity, crateSettings)))
                 .append(Component.text(" - ", NamedTextColor.GRAY)
-                        .append(Component.text(rarity.name(), rarity.getColor()).hoverEvent(HoverEvent.showText(getHoverText(entry, crateSettings)))));
+                        .append(Component.text(rarity.name(), rarity.getColor()).hoverEvent(getHoverText(entry, crateSettings))));
     }
 
     @Override
@@ -130,7 +130,7 @@ public class History extends Pages<Result> {
         return Component.text(" Strana " + page + "/" + maxPage + " ", color);
     }
 
-    private @NotNull HoverEvent<HoverEvent.ShowItem> getHover(Result history, Rarity rarity, CrateSettings crateSettings) {
+    private @NotNull ItemStack getHover(Result history, Rarity rarity, CrateSettings crateSettings) {
         Set<Prize> items = crateSettings.getGachaType().equals(GachaType.OVERRIDE) ? crateSettings.getBoth(rarity) : new HashSet<>(history.isWon5050() ? crateSettings.getLimited() : crateSettings.getStandard());
         items.removeIf(item -> item.getRarity() != rarity || !item.getSectionName().equals(history.getRewardName()));
 
@@ -145,7 +145,7 @@ public class History extends Pages<Result> {
             }
         }
 
-        return item.asHoverEvent();
+        return item;
     }
 
     private Component getHoverText(Result history, CrateSettings crateSettings) {
