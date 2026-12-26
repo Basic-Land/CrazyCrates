@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.custom;
 
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
+import com.badbones69.crazycrates.paper.api.objects.gacha.History;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
@@ -22,7 +23,7 @@ public class CommandHistory extends BaseCommand {
         if (page == null) page = 1;
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendHistory(player, player.getName(), page, crateSettings);
+        History.sendHistory(player, player.getName(), page, crateSettings);
     }
 
     @Command(value = "historyrarity")
@@ -31,7 +32,7 @@ public class CommandHistory extends BaseCommand {
         if (page == null) page = 1;
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendHistory(player, player.getName(), page, crateSettings, type);
+        History.sendHistory(player, player.getName(), page, crateSettings, type);
     }
 
     @Command("adminhistory")
@@ -40,7 +41,7 @@ public class CommandHistory extends BaseCommand {
         if (page == null) page = 1;
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendHistory(player, MiscUtils.getName(target), page, crateSettings);
+        History.sendHistory(player, MiscUtils.getName(target), page, crateSettings);
     }
 
     @Command(value = "adminhistoryrarity")
@@ -49,6 +50,6 @@ public class CommandHistory extends BaseCommand {
         if (page == null) page = 1;
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendHistory(player, MiscUtils.getName(target), page, crateSettings, type);
+        History.sendHistory(player, MiscUtils.getName(target), page, crateSettings, type);
     }
 }

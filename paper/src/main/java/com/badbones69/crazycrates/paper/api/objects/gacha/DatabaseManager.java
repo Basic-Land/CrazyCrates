@@ -42,8 +42,6 @@ public class DatabaseManager {
     @Getter
     private final List<CrateSettings> crateSettings;
     @Getter
-    private final History history;
-    @Getter
     private final ItemManager itemManager;
     @Getter
     private final UltimateMenuManager ultimateMenuManager;
@@ -58,7 +56,6 @@ public class DatabaseManager {
         crateSettingsSplit = Lists.partition(crateSettings, 3);
         createCrateTable();
 
-        history = new History(this);
         itemManager = new ItemManager(connection);
         ultimateMenuManager = new UltimateMenuManager(this);
         shopManager = new ShopManager(this);

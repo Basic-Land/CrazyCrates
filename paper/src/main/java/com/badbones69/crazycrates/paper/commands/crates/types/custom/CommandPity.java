@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.commands.crates.types.custom;
 
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
+import com.badbones69.crazycrates.paper.api.objects.gacha.History;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.commands.crates.types.BaseCommand;
 import com.badbones69.crazycrates.paper.utils.MiscUtils;
@@ -18,7 +19,7 @@ public class CommandPity extends BaseCommand {
     public void adminPity(Player player, @Suggestion("crates") String crateName, @Suggestion("players") PlayerBuilder target) {
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendPity(player, MiscUtils.getName(target), crateSettings);
+        History.sendPity(player, MiscUtils.getName(target), crateSettings);
     }
 
     @Command("pity")
@@ -26,8 +27,6 @@ public class CommandPity extends BaseCommand {
     public void pity(Player player, @Suggestion("crates") String crateName) {
         DatabaseManager playerDataManager = crateManager.getDatabaseManager();
         CrateSettings crateSettings = playerDataManager.getCrateSettings(crateName);
-        playerDataManager.getHistory().sendPity(player, player.getName(), crateSettings);
+        History.sendPity(player, player.getName(), crateSettings);
     }
-
-
 }
