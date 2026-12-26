@@ -198,8 +198,8 @@ public class CommandManager {
                 new CommandHistory(),
                 new CommandPity(),
                 new CommandTest(),
-                new Count(),
-                new Test()
+                new Count()/*,
+                new Test()*/
         ).forEach(commandManager::registerCommand);
     }
 

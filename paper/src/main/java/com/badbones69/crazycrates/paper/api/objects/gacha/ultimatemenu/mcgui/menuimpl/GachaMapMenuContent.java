@@ -1,6 +1,7 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl;
 
 import com.badbones69.crazycrates.paper.api.objects.Crate;
+import com.badbones69.crazycrates.paper.api.objects.gacha.History;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerBaseProfile;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
@@ -112,7 +113,7 @@ public class GachaMapMenuContent extends BaseMenu {
         menu.addButton("history", 345, 485, 32, 32, b -> {
             Player player = b.player();
             player.playSound(ItemRepo.CLICK);
-            databaseManager.getHistory().sendHistory(player, player.getName(), 1, crateSettings, null);
+            History.sendHistory(player, player.getName(), 1, crateSettings, null);
             b.close();
         });
         menu.addButton("preview menu", 381, 485, 32, 32, b -> {

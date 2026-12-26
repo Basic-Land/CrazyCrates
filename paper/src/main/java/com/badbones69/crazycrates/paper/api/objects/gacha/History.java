@@ -1,5 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha;
 
+import com.badbones69.crazycrates.paper.CrazyCrates;
 import com.badbones69.crazycrates.paper.api.objects.Prize;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.PlayerProfile;
@@ -11,9 +12,9 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.enums.ResultType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.enums.Table;
 import com.badbones69.crazycrates.paper.api.objects.gacha.util.HSLColor;
 import com.badbones69.crazycrates.paper.api.objects.gacha.util.Pair;
+import cz.basicland.blibs.spigot.utils.Pages;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -24,25 +25,24 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
-public class History {
-    private final DatabaseManager playerDataManager;
-    private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
-    private final int HISTORY_PER_PAGE = 5;
+public class History extends Pages<Result> {
+    private static final DatabaseManager playerDataManager = CrazyCrates.getPlugin().getCrateManager().getDatabaseManager();
+    private final CrateSettings crateSettings;
+    private static final TextColor color = TextColor.fromHexString("#de7a00");
+    private static final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss");
 
-    public History(DatabaseManager playerDataManager) {
-        this.playerDataManager = playerDataManager;
+    private History(List<Result> results, CrateSettings crateSettings) {
+        super(results, 5);
+        this.crateSettings = crateSettings;
     }
 
-    public void sendHistory(Audience player, String name, int page, CrateSettings crateSettings) {
+    public static void sendHistory(Audience player, String name, int page, CrateSettings crateSettings) {
         sendHistory(player, name, page, crateSettings, null);
     }
 
-    public void sendHistory(Audience player, String target, int pageNumber, CrateSettings crateSettings, String type) {
+    public static void sendHistory(Audience player, String target, int pageNumber, CrateSettings crateSettings, String type) {
         PlayerProfile profile = playerDataManager.getPlayerProfile(target, crateSettings, true);
 
         if (profile == null) {
@@ -56,58 +56,10 @@ public class History {
             historyList.removeIf(result -> !result.getRarity().name().equalsIgnoreCase(type));
         }
 
-        TextColor color = TextColor.fromHexString("#de7a00");
-
-        if (historyList.isEmpty()) {
-            player.sendMessage(Component.text("Nemáte žádnou historii otevření " + crateSettings.getCrateName() + " crate", NamedTextColor.RED));
-            return;
-        }
-
-        if (pageNumber <= 0) {
-            pageNumber = 1;
-        }
-
-        int size = historyList.size();
-
-        int startIndex = (pageNumber - 1) * HISTORY_PER_PAGE;
-        int endIndex = Math.min(startIndex + HISTORY_PER_PAGE, size);
-        int maxPage = (size / HISTORY_PER_PAGE) + (size % HISTORY_PER_PAGE == 0 ? 0 : 1);
-
-        Component header = Component.text()
-                .appendNewline()
-                .append(Component.text("Historie otevření ", color))
-                .append(Component.text(crateSettings.getCrateName(), NamedTextColor.AQUA))
-                .append(Component.text(" crate", color))
-                .appendNewline()
-                .build();
-        player.sendMessage(header);
-
-        for (int i = startIndex; i < endIndex; i++) {
-            Result history = historyList.get(size - i - 1);
-            Rarity rarity = history.getRarity();
-
-            Component component = Component.text("» ", NamedTextColor.DARK_GRAY, TextDecoration.BOLD)
-                    .append(JSONComponentSerializer.json().deserialize(history.getItemName()).hoverEvent(getHover(history, rarity, crateSettings)))
-                    .append(Component.text(" - ", NamedTextColor.GRAY)
-                            .append(Component.text(rarity.name(), rarity.getColor()).hoverEvent(HoverEvent.showText(getHoverText(history, crateSettings)))));
-            player.sendMessage(component);
-        }
-
-        int pageMinus = pageNumber - 1;
-        int pagePlus = pageNumber + 1;
-
-        Component pages = Component.newline()
-                .append(Component.text("<<<<", NamedTextColor.DARK_GRAY, TextDecoration.BOLD)
-                        .clickEvent(ClickEvent.callback(clickEvent -> sendHistory(clickEvent, target, pageMinus <= 0 ? maxPage : pageMinus, crateSettings, type)))
-                        .hoverEvent(Component.text("Předchozí stránka", NamedTextColor.GRAY)))
-                .append(Component.text(" Strana " + pageNumber + "/" + maxPage + " ", color))
-                .append(Component.text(">>>>", NamedTextColor.DARK_GRAY, TextDecoration.BOLD)
-                        .clickEvent(ClickEvent.callback(clickEvent -> sendHistory(clickEvent, target, pagePlus > maxPage ? 1 : pagePlus, crateSettings, type)))
-                        .hoverEvent(Component.text("Další stránka", NamedTextColor.GRAY)));
-        player.sendMessage(pages);
+        new History(historyList, crateSettings).send(player, pageNumber);
     }
 
-    public void sendPity(Player player, String target, CrateSettings crateSettings) {
+    public static void sendPity(Player player, String target, CrateSettings crateSettings) {
         PlayerProfile profile = playerDataManager.getPlayerProfile(target, crateSettings, true);
 
         if (profile == null) {
@@ -135,6 +87,47 @@ public class History {
                     .append(Component.text(won5050.name(), won5050.getColor()));
             player.sendMessage(component);
         });
+    }
+
+    @Override
+    public Component getHeader(int i, int i1) {
+        return Component.text()
+                .appendNewline()
+                .append(Component.text("Historie otevření ", color))
+                .append(Component.text(crateSettings.getCrateName(), NamedTextColor.AQUA))
+                .append(Component.text(" crate", color))
+                .appendNewline()
+                .build();
+    }
+
+    @Override
+    public Component format(Result entry, int i) {
+        Rarity rarity = entry.getRarity();
+
+        return Component.text("» ", NamedTextColor.DARK_GRAY, TextDecoration.BOLD)
+                .append(JSONComponentSerializer.json().deserialize(entry.getItemName()).hoverEvent(getHover(entry, rarity, crateSettings)))
+                .append(Component.text(" - ", NamedTextColor.GRAY)
+                        .append(Component.text(rarity.name(), rarity.getColor()).hoverEvent(HoverEvent.showText(getHoverText(entry, crateSettings)))));
+    }
+
+    @Override
+    public Component emptyListMessage() {
+        return Component.text("Nemáte žádnou historii otevření " + crateSettings.getCrateName() + " crate", NamedTextColor.RED);
+    }
+
+    @Override
+    protected Component getPreviousButton(boolean b) {
+        return Component.text("<<<<", NamedTextColor.DARK_GRAY, TextDecoration.BOLD).hoverEvent(Component.text("Předchozí stránka", NamedTextColor.GRAY));
+    }
+
+    @Override
+    protected Component getNextButton(boolean b) {
+        return Component.text(">>>>", NamedTextColor.DARK_GRAY, TextDecoration.BOLD).hoverEvent(Component.text("Další stránka", NamedTextColor.GRAY));
+    }
+
+    @Override
+    protected Component getPageInfo(int page, int maxPage) {
+        return Component.text(" Strana " + page + "/" + maxPage + " ", color);
     }
 
     private @NotNull HoverEvent<HoverEvent.ShowItem> getHover(Result history, Rarity rarity, CrateSettings crateSettings) {
@@ -174,7 +167,7 @@ public class History {
                 .build();
     }
 
-    private int getColor(int pity) {
+    private static int getColor(int pity) {
         float hue = 119.978f - (1.33345f * pity);
         return new HSLColor(hue, 100f, 60f).getRGB().getRGB();
     }

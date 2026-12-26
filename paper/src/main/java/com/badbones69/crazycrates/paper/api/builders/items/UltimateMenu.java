@@ -5,6 +5,7 @@ import com.badbones69.crazycrates.paper.api.builders.InventoryBuilder;
 import com.badbones69.crazycrates.paper.api.builders.LegacyItemBuilder;
 import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.DatabaseManager;
+import com.badbones69.crazycrates.paper.api.objects.gacha.History;
 import com.badbones69.crazycrates.paper.api.objects.gacha.banners.BannerData;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.CrateSettings;
 import com.badbones69.crazycrates.paper.api.objects.gacha.data.OpenData;
@@ -158,7 +159,7 @@ public class UltimateMenu extends InventoryBuilder {
             case 81 -> {
                 player.playSound(ItemRepo.CLICK);
                 close(player);
-                manager.getHistory().sendHistory(player, player.getName(), 1, crate.getCrateSettings(), null);
+                History.sendHistory(player, player.getName(), 1, crate.getCrateSettings(), null);
             }
 
             case 82 -> {
