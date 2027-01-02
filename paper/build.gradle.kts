@@ -30,11 +30,10 @@ repositories {
 
 dependencies {
     implementation(project(":common"))
-    if (System.getenv("USERDOMAIN_ROAMINGPROFILE") == "DESKTOP-KPL18HN") {
-        compileOnly(fileTree("$projectDir/libs/compile").include("*.jar"))
-    } else {
-        compileOnly(libs.bLibs)
-    }
+
+    compileOnly(fileTree("$projectDir/libs/compile").include("*.jar"))
+
+    compileOnly(libs.bLibs)
 
     implementation(libs.triumph.cmds)
 
