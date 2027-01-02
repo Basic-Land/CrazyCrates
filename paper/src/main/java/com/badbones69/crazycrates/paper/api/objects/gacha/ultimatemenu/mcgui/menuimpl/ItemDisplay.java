@@ -1,7 +1,6 @@
 package com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.menuimpl;
 
 import com.badbones69.crazycrates.paper.CrazyCrates;
-import com.badbones69.crazycrates.paper.api.objects.Crate;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.ButtonClick;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.Element;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.MapMenu;

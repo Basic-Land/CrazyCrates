@@ -18,7 +18,6 @@ public class PreviewMenuCommon extends ItemDisplay {
     private final Crate crate;
 
     public PreviewMenuCommon(Player player, Crate crate) {
-        super();
         this.player = player;
         this.crate = crate;
     }
