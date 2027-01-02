@@ -14,7 +14,6 @@ import com.badbones69.crazycrates.paper.api.objects.gacha.enums.CurrencyType;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ComponentBuilder;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.ItemRepo;
 import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.UltimateMenuManager;
-import com.badbones69.crazycrates.paper.api.objects.gacha.ultimatemenu.mcgui.ClickListener;
 import com.badbones69.crazycrates.paper.managers.events.enums.EventType;
 import com.badbones69.crazycrates.paper.tasks.crates.CrateManager;
 import net.kyori.adventure.text.Component;
@@ -410,11 +409,11 @@ public class UltimateMenu extends InventoryBuilder {
             }
         }
 
-        @EventHandler
-        public void kicked(PlayerKickEvent e) {
-            if (e.getCause() == PlayerKickEvent.Cause.FLYING_PLAYER && ClickListener.CACHE.getIfPresent(e.getPlayer().getUniqueId()) != null) {
-                e.setCancelled(true);
-            }
-        }
+//        @EventHandler
+//        public void kicked(PlayerKickEvent e) {
+//            if (e.getCause() == PlayerKickEvent.Cause.FLYING_PLAYER && ClickListener.CACHE.getIfPresent(e.getPlayer().getUniqueId()) != null) {
+//                e.setCancelled(true);
+//            }
+//        }
     }
 }
